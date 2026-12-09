@@ -137,6 +137,13 @@ Cursor and ChatGPT Desktop install from their in-app marketplace UI; the
 [console get-started flow](https://console.agentkey.app/get-started) has the
 click path with a short video.
 
+<Warning>
+  **ChatGPT Desktop: the chat has to run locally.** Plugins are installed on
+  your machine, so a chat started in the cloud never sees AgentKey. When you
+  start a chat, open **“Where should this chat run?”** and pick **“On your
+  computer”** — in a cloud chat the AgentKey tools simply won't be there.
+</Warning>
+
 ## Prompt install (chat agents)
 
 For chat-based agents that can install skills, paste this prompt and let the
@@ -186,6 +193,13 @@ imported.
     The skill then works in both the Chat tab and Cowork.
   </Step>
 </Steps>
+
+<Note>
+  If the AgentKey tools don't show up in a session, check whether that session
+  is running on your computer rather than in the cloud. The MCP server and the
+  skill are both installed locally, so a cloud session may not be able to reach
+  them.
+</Note>
 
 ## Any other MCP client
 

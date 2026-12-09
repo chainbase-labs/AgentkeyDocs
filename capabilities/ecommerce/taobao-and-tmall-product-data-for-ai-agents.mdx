@@ -1,7 +1,7 @@
 ---
 title: "Taobao & Tmall product data for AI agents"
 sidebarTitle: "Taobao / Tmall"
-description: "Search Taobao and Tmall with price and Tmall-only filters, read product details, reviews and buyer questions, and list a shop's products through AgentKey."
+description: "Search Taobao and Tmall with price and Tmall-only filters, read product details, description images, reviews and buyer questions, and open a shop and list its products through AgentKey."
 ---
 
 Taobao and Tmall together are China's largest marketplace, and for an agent
@@ -29,6 +29,7 @@ Taobao and Tmall data the same way it reads everything else — `find_tools`,
 **Product details**
 - Details for a Taobao or Tmall item by item ID — several versions of the
   lookup are listed and act as siblings, so one unhealthy route is not the end
+- The listing's description HTML and its description images
 
 **Reviews & Q&A**
 - Product reviews by item ID, paginated and sortable
@@ -36,8 +37,10 @@ Taobao and Tmall data the same way it reads everything else — `find_tools`,
   customer-concern research
 
 **Shops**
+- A shop's homepage by seller ID and shop ID — shop information, its
+  categories and the default product listing
 - A seller's products by seller or user ID, paginated, in default or sales
-  order
+  order; with a shop ID, also filtered by shop category or keyword
 
 ## How to use it
 
