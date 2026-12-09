@@ -2170,8 +2170,6 @@ paths:
       tags:
         - ecommerce/jd
       x-action: product.get
-      x-draft-bindings:
-        - justoneapi
       x-platform: jd
       x-price-credits: 4.4
       x-pricing: fixed
@@ -7673,13 +7671,11 @@ paths:
       x-action: post.comments
       x-draft-bindings:
         - tikhub
-        - justoneapi
       x-platform: linkedin
       x-price-credits: 0.8
       x-pricing: fixed
       x-providers:
         - tikhub
-        - justoneapi
       x-since: "2026-10-13"
       x-stability: beta
   /v2/ops/social.linkedin.post.get:
@@ -7868,13 +7864,11 @@ paths:
       x-draft-bindings:
         - tikhub
         - tikhub
-        - justoneapi
       x-platform: linkedin
       x-price-credits: 0.8
       x-pricing: fixed
       x-providers:
         - tikhub
-        - justoneapi
       x-since: "2026-10-13"
       x-stability: beta
   /v2/ops/social.reddit.post.comments:

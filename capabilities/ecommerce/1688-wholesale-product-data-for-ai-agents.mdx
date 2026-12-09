@@ -1,7 +1,7 @@
 ---
 title: "1688 wholesale product data for AI agents"
 sidebarTitle: "1688"
-description: "Search 1688 wholesale listings and read a listing's detail by item ID, plus Alibaba.com international wholesale search, for supplier sourcing through AgentKey."
+description: "Search 1688 wholesale listings by keyword, image or category, read listing details, reviews and shipping estimates, browse supplier shops and factories, plus Alibaba.com international wholesale search, through AgentKey."
 ---
 
 1688 is Alibaba's domestic wholesale marketplace, where factories and
@@ -18,18 +18,33 @@ Alibaba.com, the group's international wholesale site.
 - *"1688 上搜 '不锈钢保温杯'，列出前 20 个货源和价格。"*
 - *"Search 1688 for 'silicone phone case' and shortlist suppliers worth contacting."*
 - *"Open this 1688 listing and summarize the offer."*
+- *"用这张图在 1688 上找同款货源，只要支持一件代发的。"*
+- *"List this 1688 shop's products under ¥20 and estimate shipping 500 units to Zhejiang."*
 - *"Find a 1688 wholesale source for this product I found on Amazon."*
 - *"Search Alibaba.com for bluetooth speaker suppliers and compare their minimum order quantities."*
 
 ## What's covered
 
 **Search**
-- Keyword search of wholesale listings — discover candidate products or
-  suppliers during sourcing and market research
+- Keyword search of wholesale listings, with price-range, minimum-order and
+  sort options and sourcing filters (dropshipping, free shipping, factory
+  suppliers)
+- Search by image — find matching offers from a product photo's URL; a
+  converter turns other images into a searchable reference
+- Category browsing — the category tree and the products in a category
+- Factory search — manufacturers by keyword, sortable by repurchase rate
+- Cross-border search by keyword, category or image, with results in another
+  language
 
 **Listing details**
-- The public detail of a wholesale listing by item ID — review a known offer
-  during sourcing or catalog research
+- The detail of a listing by item ID or listing URL, optionally translated
+- Description images, buyer reviews, and a domestic shipping-fee estimate for
+  a province and order quantity
+
+**Shops**
+- Shop information and shop categories by shop URL or seller member ID
+- A shop's products by member ID or shop URL, with category, price and sort
+  filters
 
 **Alibaba.com (international)**
 - Keyword search of Alibaba.com wholesale listings — title, price range,
@@ -38,9 +53,8 @@ Alibaba.com, the group's international wholesale site.
   English-language B2B marketplace, with its own suppliers, listings and
   prices, aimed at buyers outside China
 
-Not covered today: supplier company profiles, reviews, order placement and
-anything behind a buyer login on either site, and listing details on
-Alibaba.com. To check how a candidate product sells at
+Not covered today: order placement and anything behind a buyer login on
+either site, and listing details on Alibaba.com. To check how a candidate product sells at
 retail, pair this page with [Taobao / Tmall](/capabilities/ecommerce/taobao-and-tmall-product-data-for-ai-agents)
 or [Amazon](/capabilities/ecommerce/amazon-product-data-for-ai-agents).
 
@@ -60,7 +74,8 @@ execute_tool("<Provider/Operation>", { ...params })
 1688 prices come back in yuan, as the listing shows them, not converted;
 Alibaba.com prices come back as that site shows them. Always `describe_tool`
 before executing: it shows the exact parameters, the item ID the detail lookup
-expects, and the per-call cost.
+expects (some tools take a listing or shop URL instead), and the per-call
+cost.
 
 <Note>
   **Building with code?** The same capability is available as fixed-contract
