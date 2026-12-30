@@ -1,0 +1,69 @@
+---
+title: "send_feedback"
+description: "Report a missing tool, unclear instructions, incorrect data or a persistent upstream failure over MCP."
+---
+
+If your MCP client lists `send_feedback`, call it directly on the AgentKey
+connection. It is free and has no REST equivalent. It records one report for
+the AgentKey team. For a question that needs a reply, use [Support](/support).
+
+## When to report
+
+Send one report per distinct problem. Choose the category that best describes
+what happened.
+
+| `category` | When to use it |
+| --- | --- |
+| `no_tool_found` | No tool fits the task. Describe the missing capability and omit `tool_name`. |
+| `unclear_docs` | A description or parameter definition prevents you from using the tool. Name the unclear field. |
+| `wrong_result` | Data is clearly wrong, stale or unexpectedly empty. If another tool worked, name it in `message`. |
+| `tool_error` | An upstream error persisted after a permitted retry. Never retry just to file a report. |
+| `other` | Another AgentKey problem. This is the default. |
+
+For sign-in, balance, rate limits or invalid parameters, follow
+[Errors](/api-reference/errors) instead.
+
+## Arguments
+
+<ParamField body="message" type="string" required>
+  Summarize the task, what you expected and what happened in up to 1,000
+  characters. Include any workaround that helped.
+</ParamField>
+
+<ParamField body="category" type="string">
+  One of the categories above.
+</ParamField>
+
+<ParamField body="tool_name" type="string">
+  The original affected tool's exact `Provider/Operation` name from
+  `find_tools` or `describe_tool`, up to 200 characters.
+</ParamField>
+
+<ParamField body="severity" type="string">
+  Use `blocked` if you could not finish, `degraded` if a workaround let you
+  finish, or `minor` for a cosmetic issue.
+</ParamField>
+
+<Warning>
+  Reports are associated with your account. Omit API keys, personal data,
+  raw queries, request and response bodies, and signed URLs.
+</Warning>
+
+For example, pass these arguments to `send_feedback` when a date filter is
+unclear.
+
+```json
+{
+  "category": "unclear_docs",
+  "tool_name": "Serper/search",
+  "severity": "blocked",
+  "message": "I needed to restrict a search to a date range. I could not determine which date format the tbs field accepts."
+}
+```
+
+## Result
+
+The MCP text result contains JSON. A successful submission returns
+`status: "recorded"`, a numeric `id` and a short `note`. Each user can submit
+up to 20 reports in a rolling hour. If `status` is `rate_limited` or
+`unavailable`, skip the report and continue the task without retrying.

@@ -1,11 +1,11 @@
 ---
 title: "describe_tool"
-description: "Get a tool's parameters, per-call cost, live health and a ready-to-run template."
+description: "Check a tool’s inputs, pricing and availability before calling it."
 ---
 
-Returns the full contract for one catalog tool: its parameter schema, its cost,
-whether it is healthy right now, and an `execute_as` template you can copy into
-[`execute_tool`](/api-reference/execute-tool).
+Use the parameter schema and `execute_as` template to prepare an
+[`execute_tool`](/api-reference/execute-tool) call. Check the tool’s pricing
+and any available provider health information before proceeding.
 
 <Warning>
   Call `describe_tool` before every `execute_tool`. Never guess parameters.
@@ -13,9 +13,9 @@ whether it is healthy right now, and an `execute_as` template you can copy into
 
 <ParamField body="name" type="string" required>
   A canonical `Provider/Operation` name (`Firecrawl/scrape`, `Brave/getWebSearch`),
-  a browse path from `find_tools` (`social/twitter/post_search_tweets`), or
-  `agentkey_account`. On a typo the response contains fuzzy-match suggestions —
-  read them and correct rather than retrying blindly.
+  a browse path from `find_tools` (`social/twitter/post_search_tweets`), or a
+  built-in name such as `agentkey_account` or `free_social_post_detail` when
+  available. If the name is unknown, check the returned suggestions.
 </ParamField>
 
 ## Returns
@@ -23,6 +23,8 @@ whether it is healthy right now, and an `execute_as` template you can copy into
 ```text
 describe_tool("Serper/search")
 ```
+
+The following example shows a subset of the available parameters.
 
 ```json
 {
@@ -51,18 +53,28 @@ describe_tool("Serper/search")
 
 | Field | Meaning |
 | --- | --- |
-| `params` | JSON Schema of the parameters: types, `required`, enums, defaults, descriptions. These are the provider's own parameter names. |
-| `cost.credits_per_call` | Price in credits. |
-| `cost.metered`, `cost.credits_minimum`, `cost.billing_note` | Present on metered tools (for example `Firecrawl/scrape`): the price is a minimum and the actual charge depends on the response. Read `credits_charged` on the execute result. |
-| `health.healthy` | Whether AgentKey's probes currently see the provider as healthy. |
-| `execute_as` | A template with placeholders for every required parameter. Fill in the values and pass it to `execute_tool`. |
+| `params` | JSON Schema with parameter names, types, required fields, enums and defaults. |
+| `cost.credits_per_call` | Per-call price in credits for fixed-price tools. |
+| `cost.metered`, `cost.credits_minimum`, `cost.billing_note` | For tools such as `Firecrawl/scrape`, the displayed price is a minimum. Read `credits_charged` on the result for the actual charge. |
+| `health.healthy` | Latest provider health check, when available. |
+| `execute_as` | A template for `execute_tool`. Replace placeholders and check the schema for any other inputs you need. |
+
+An empty `execute_as.params` can mean the tool accepts several alternative
+inputs. For example, [`free_social_post_detail`](/capabilities/social#read-one-public-post-for-free)
+accepts a post URL or, on supported platforms, a platform and a string ID.
+Check the description and `params.properties` even when the template is empty.
 
 ## Cost guidance
 
-Multiply `cost.credits_per_call` by your planned call count **before** executing a
-batch. For bulk work (three or more calls, or a meaningful credit estimate),
-check your balance first with the free [`agentkey_account`](/api-reference/account)
-tool and confirm the plan with the user.
+For [media generation](/api-reference/media/overview), the description of
+`Media/createTask` has a top-level `metered: true` and a `cost.billing_note`.
+Use `Media/quote` for a free estimate and cap the task with `max_credits`.
+
+For fixed prices, multiply `cost.credits_per_call` by the planned call count.
+For **3 or more paid calls** or an estimate of **10 credits or more**, check
+the balance first with the free [`agentkey_account`](/api-reference/account)
+tool. Confirm the steps and cost with the user unless they already approved
+those steps and that budget.
 
 ## Next step
 

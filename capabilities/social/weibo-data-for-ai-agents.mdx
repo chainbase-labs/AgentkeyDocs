@@ -53,11 +53,13 @@ behind the scenes, so one route failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Use the full post URL or `weibo` and the post ID to
+[read one public post for free](/capabilities/social#read-one-public-post-for-free).
+Search and rankings use separate tools.
 
 ```text
-find_tools(q="what is on the Weibo hot search list right now")
-find_tools(q="微博上关于这个事件大家都在说什么")
+find_tools(q="Weibo hot search ranking")
+find_tools(q="微博帖子关键词搜索")
 find_tools(prefix="social/weibo")          # browse everything for Weibo
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -84,8 +86,7 @@ parameters and per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Weibo account or developer key?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Why does keyword search ask for a time window?">
     One search route mirrors Weibo's own advanced search, which filters by day
@@ -93,8 +94,8 @@ parameters and per-call costs differ between providers.
     search routes do not require one; `describe_tool` shows which is which.
   </Accordion>
   <Accordion title="How fresh is the hot search list?">
-    Every call goes to Weibo at request time, so the ranking is what Weibo
-    shows at that moment; the hot ranking timeline route gives the recent
-    history of the list.
+    The hot search tool retrieves the current ranking. Use the hot ranking
+    timeline for recent history. For individual posts retrieved for free,
+    check `fetched_at` to see the age of a cached copy.
   </Accordion>
 </AccordionGroup>

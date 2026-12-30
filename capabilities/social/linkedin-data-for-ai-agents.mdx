@@ -82,10 +82,11 @@ then open the detail of each shortlisted posting.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Describe the action and input type in `find_tools`. Pass specific IDs,
+links and keywords in `execute_tool` after checking the tool schema.
 
 ```text
-find_tools(q="what this person has posted on LinkedIn in the last month")
+find_tools(q="LinkedIn user posts by profile URL")
 find_tools(prefix="social/linkedin")       # browse everything for LinkedIn
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -108,8 +109,7 @@ per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a LinkedIn account or partner API access?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Can it read connection-only content or send messages?">
     No. Only what a profile, company page or post exposes publicly is

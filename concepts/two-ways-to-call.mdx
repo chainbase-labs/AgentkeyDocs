@@ -1,21 +1,23 @@
 ---
 title: "Two Ways to Call"
-description: "Scenario Methods when you want a fixed contract; the tool catalog when you want everything."
+description: "Choose between REST and MCP for data requests or media generation."
 ---
 
-AgentKey gives your agent the same providers through two surfaces. They share
-one key, one balance and one console; they differ in who decides which upstream
-tool runs and what the response looks like.
+AgentKey supports REST and MCP. Both share one balance and one console.
 
-## Side by side
+For **image and video generation**, use the [Media API](/api-reference/media/overview)
+over REST at `/v1/media` or the `Media/…` tools over MCP. Both support the same
+quotes, task IDs and asynchronous billing.
+
+## Data requests side by side
 
 | | Scenario Methods | Tool catalog |
 | --- | --- | --- |
 | **What it is** | Methods with a fixed name, input schema and output schema, e.g. `social.x.post.search` | The full upstream catalog, named `Provider/operation`, e.g. `Sorsa/post_search_tweets` |
-| **How you call it** | REST: `POST /v2/ops/{method}` | MCP meta tools: `find_tools` → `describe_tool` → `execute_tool` |
+| **How you call it** | REST: `POST /v2/ops/{method}` | MCP via `find_tools` → `describe_tool` → `execute_tool`, or [authenticated REST](/api-reference/introduction#base-url-and-authentication) under `/v1/tools` |
 | **Who picks the provider** | AgentKey — with automatic failover to a second provider | You — `execute_tool` runs exactly the tool you name |
 | **Response shape** | Normalized objects (`Post`, `Product`, `Quote`, …) in a fixed envelope | The provider's own payload, passed through |
-| **Price** | One fixed price per method, charged once per successful call | The tool's own per-call price, shown by `describe_tool` |
+| **Price** | Price per method, with a minimum for metered calls | The tool’s rate or minimum charge, shown by `describe_tool` |
 | **Changes over time** | Versioned; additions only within a version, breaking changes become a `.v2` method | Follows the provider; a provider renaming an endpoint renames the tool |
 | **Best for** | Developers and enterprise integrations: production code and typed SDKs that parse the result | Agents exploring the long tail, and anything the methods don't cover yet |
 
@@ -25,6 +27,11 @@ normalized output can be kept stable are promoted. See
 [Why fewer methods than catalog tools](/api-reference/scenario/overview#why-fewer-methods-than-catalog-tools).
 
 ## When to use which
+
+**Have a public post URL?** Check [free post lookup](/capabilities/social#read-one-public-post-for-free)
+first. `social.post.get_free` over REST and `free_social_post_detail` over
+MCP share the same cache and free live allowance. Read `data.hit` in REST
+or `hit` in MCP before using the post.
 
 **Reach for a Scenario Method** when the capability is covered and you will
 parse the result in code: searching posts on a platform, fetching a product or
@@ -43,10 +50,11 @@ adapt. The catalog is where every new provider appears first.
 
 ## What's the same
 
-- **One key.** The `ak_...` master key authenticates both.
-- **One balance.** Credits are shared; `agentkey_account` reports it for both.
-- **One set of providers.** A Scenario Method is a contract on top of the same
-  catalog tools; describe shows which tool each provider binding calls.
+- **One account.** Use a bearer key for REST and either a bearer key or
+  [OAuth](/authentication) for MCP.
+- **One balance.** Both interfaces draw on the same credits. Check them with [`agentkey_account`](/api-reference/account).
+- **Provider coverage.** For provider-backed methods, the method description
+  shows which catalog tool each provider binding calls.
 
 <CardGroup cols={2}>
   <Card title="Scenario Methods" icon="layers" href="/api-reference/scenario/overview">

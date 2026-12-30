@@ -3,9 +3,10 @@ title: "Responses"
 description: "The success and error envelopes, pagination fields, and the shared objects every method returns."
 ---
 
-Every call returns JSON in one of two envelopes. The success envelope wraps the
-method's typed output in `data` and reports what the server did to get it; the
-error envelope carries the same provenance fields around an error.
+Check the HTTP status first. On HTTP 200, check for
+[`disabled: true`](/api-reference/scenario/errors#a-disabled-category) before
+reading `data`. A successful lookup includes the method's typed output in
+`data` and reports how the server handled the request.
 
 ## Success envelope
 
@@ -46,7 +47,7 @@ error envelope carries the same provenance fields around an error.
 | --- | --- | --- |
 | `op` | string | The method that served the call. |
 | `op_version` | integer | The method version that served it (`1` unless you called a `.vN` name). |
-| `provider` | string | The provider that actually answered. Use it to attribute data or to pin later calls. |
+| `provider` | string | The serving provider. For a cached post or a free miss, this is `agentkey`. |
 | `request_id` | string (UUID) | Correlates the call across attempts and logs; also returned as the `X-Request-Id` header. Quote it in support requests. |
 | `credits_charged` | number | What this call cost — the method's fixed price, or the metered amount for metered methods. |
 | `took_ms` | integer | Wall-clock time of the whole request, all attempts included. |
@@ -64,18 +65,46 @@ error envelope carries the same provenance fields around an error.
 | `tool` | The catalog tool (`Provider/operation`) that was called. |
 | `status` | The HTTP status AgentKey mapped the attempt to; `200` on success. |
 | `upstream_status` | The provider's real HTTP status. Absent when nothing was received (timeout, connection error). |
-| `error_type` | On failure: `validation`, `not_found`, `rate_limit`, `timeout`, `upstream_unauthorized`, `upstream_unavailable` or `provider_error`. |
+| `error_type` | On failure, a kind such as `validation`, `not_found`, `rate_limit`, `timeout`, `upstream_unauthorized`, `upstream_unavailable`, `upstream_error` or `provider_error`. |
 | `took_ms` | Latency of this attempt. |
 | `refunded` | `true` when the reservation for a failed attempt was returned. |
 
-A single-attempt success has one entry. A failover shows the failed attempt
+A successful provider call normally has one entry. A failover shows the failed attempt
 first, with `refunded: true`, then the one that served the call.
+
+## Free post lookups
+
+[`social.post.get_free`](/api-reference/scenario/methods/social-post-get_free)
+returns `credits_charged: 0` on both hits and misses. Check `data.hit` even on HTTP 200.
+
+- On a hit, read `data.post` as a `Post`. The original publication time,
+  when available, is `data.post.published_at`. AgentKey fetched this copy
+  at `data.fetched_at`, rounded down to the hour in UTC.
+- On a miss, `data.post` is absent. Read `data.message` for the reason.
+  If `data.paid_tool` is present, inspect `name`, `params` and
+  `credits_per_call`. Only make that separate catalog call after the user
+  approves the cost.
+
+For example, the `data` object can look like this when no live lookup is
+available and the post is missing from the cache.
+
+```json
+{
+  "hit": false,
+  "platform": "x",
+  "live_lookups_left_today": 0,
+  "message": "Not in the cache, and today's shared budget for free live lookups is used up (resets at 00:00 UTC)."
+}
+```
+
+Live lookups report the upstream provider and attempts. For cache hits and
+free misses, `provider` is `agentkey`, and `attempts` and `unsupported_fields`
+are empty. A cached response carries no information about the original provider.
 
 ## Reading nulls
 
-Output schemas are complete: every field of an object is always present. A field
-can be `null` for two different reasons, and the envelope lets you tell them
-apart:
+In normalized provider responses, a field can be `null` for two different
+reasons. Use `unsupported_fields` to tell them apart.
 
 - The path is listed in **`unsupported_fields`** → this provider never returns
   it. Pick another provider with `routing.only` if you need it, or check the
@@ -94,7 +123,7 @@ List methods (`*.search`, `*.posts`, `*.comments`, `*.reviews`, `trending`, …)
 return a page:
 
 ```json
-{ "items": [ /* objects */ ], "next_cursor": "…" }
+{ "items": [], "next_cursor": null }
 ```
 
 `next_cursor` is a string when more results exist and `null` at the end. Send it
@@ -106,9 +135,9 @@ methods (`*.get`, `quote`, `forecast`, …) return the object itself as `data`.
 
 ```json
 {
-  "error": "no provider can serve this request right now",
-  "code": 502,
-  "error_type": "upstream_unavailable",
+  "error": "all providers failed: upstream request timed out",
+  "code": 504,
+  "error_type": "timeout",
   "op": "social.x.post.search",
   "request_id": "0199f3c2-5a1e-7c0b-9d4f-2b7e8a61c3d5",
   "attempts": [
@@ -118,18 +147,18 @@ methods (`*.get`, `quote`, `forecast`, …) return the object itself as `data`.
 }
 ```
 
-`error` is a human-readable message, `code` repeats the HTTP status, and
-`error_type` is the stable machine-readable kind. `op`, `request_id` and
-`attempts` are present whenever the request got far enough to have them. The
-full list of statuses and types is on [Errors](/api-reference/scenario/errors).
+`error` is a human-readable message and `code` repeats the HTTP status.
+Use `error_type` when present. A request rejected during authentication
+can return only `error` and `code`. Capture `op`, `request_id` and
+`attempts` when available. See [Errors](/api-reference/scenario/errors).
 
 ## Shared objects
 
 Methods return shared objects so that the same kind of thing looks the same on
 every platform and from every provider. The full schemas are in the OpenAPI
 document and on each method's page; the core fields of the most used objects are
-below. All timestamps are RFC 3339 UTC; all `platform` fields hold the platform
-slug from the method name.
+below. Timestamps use RFC 3339 UTC. For cross-platform lookups,
+`data.platform` identifies the resolved platform.
 
 | Domain | Objects |
 | --- | --- |
@@ -222,5 +251,5 @@ top-level comment), `text`, `published_at`, `author { id, handle, name, url }`,
 
 | Header | When | Meaning |
 | --- | --- | --- |
-| `X-Request-Id` | Every `POST /v2/ops/{method}` response | Same value as `request_id` in the body. |
+| `X-Request-Id` | Once a method reaches execution | Same value as `request_id` in the body when present. Early refusals can omit it. |
 | `Deprecation`, `Sunset` | Responses of a deprecated method | The method has a successor; `Sunset` is the date it stops being served. |

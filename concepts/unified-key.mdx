@@ -11,30 +11,28 @@ AgentKey replaces all of that with **one master key**.
 
 <CardGroup cols={2}>
   <Card title="Authentication" icon="lock">
-    One credential authorizes every category, on both the MCP server and the
-    REST API. No per-provider OAuth or API-key juggling.
+    One API key works across the categories enabled on your account, over
+    REST and MCP. Compatible MCP clients can also use [OAuth](/authentication).
   </Card>
   <Card title="Routing" icon="route">
-    Scenario Methods pick the upstream provider for you and switch to a backup
-    when one fails. Catalog tools run the exact tool you name.
+    Provider-backed Scenario Methods can try another eligible provider on a
+    retryable failure. Catalog tools run the tool you select.
   </Card>
   <Card title="Billing" icon="receipt">
-    All usage is covered by one subscription and one invoice, in credits.
+    Your agents share one account balance. You can top up on any plan, including Free.
   </Card>
   <Card title="Management" icon="sliders">
     Create, rotate, and monitor keys from a single dashboard.
   </Card>
 </CardGroup>
 
-## The "before and after"
+## Separate keys for different clients
 
-**Before AgentKey** — your agent is smart but can't reach anything: no live
-social data, only surface-web search, no market or on-chain context.
-
-**After AgentKey** — one key, and the agent gets real-time social data, deep web
-scraping, e-commerce catalogs, market feeds, filings, weather, travel,
-academic search and developer data, with provider failover built into the
-fixed-contract methods.
+Create a separate key for each environment or application in
+[API Keys](https://console.agentkey.app/api-keys). This lets you revoke a
+key without interrupting other applications. All keys on the account share
+the same balance and [Marketplace](https://console.agentkey.app/store)
+category settings.
 
 <CardGroup cols={2}>
   <Card title="Two Ways to Call" icon="code-xml" href="/concepts/two-ways-to-call">

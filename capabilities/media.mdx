@@ -1,0 +1,172 @@
+---
+title: "Image and video generation"
+sidebarTitle: "Image & video generation"
+description: "Generate images from text, edit reference photos and create or extend video clips. Check the credit cost before you submit a task."
+---
+
+Ask your agent to turn a sketch into a product image or animate a still frame.
+The **Image & video** category gives you the same generation tasks in MCP and
+the [Media REST API](/api-reference/media/overview). To find existing photos or
+clips on the web, use [image and video search](/capabilities/search/image-and-video-search-for-ai-agents).
+
+## Start with a free quote
+
+After [connecting your agent](/connect/install), try this prompt.
+
+> Use AgentKey to quote one 512×512 image of an orange paper boat on a teal
+> background with qwen-image-2.1-turbo. Show me the maximum credits and when
+> the quote expires. Stop before creating a task.
+
+To try video, ask for a quote for a two-second, silent 480p clip with
+`wan3.0-video`. You can also supply a reference image for the first frame.
+
+If you accept the quote, ask your agent to use the quoted settings.
+
+> Create one task using that quote ID and its maximum credits as the spending
+> limit. If the quote has expired, ask me again. Wait for the task to finish
+> and return the download link, expiration time and actual credits charged.
+
+Only task creation reserves credits. Quotes last **five minutes**. The agent
+can poll a task for free while you wait. Save each file promptly because the
+temporary download links cannot be renewed.
+
+Generating the image above costs **1 credit**. A five-second 720p clip with
+`wan3.0-video` costs **30 credits** with a text prompt alone. Check
+[how billing works](/concepts/subscription#media-examples) and request a
+fresh quote when adding reference files or changing the output settings.
+
+## Example prompts
+
+Paste a prompt into your [connected agent](/connect/install). Describe what
+you want and how much to spend. Your agent can choose the model and tools.
+If you have several media services connected, ask it to use AgentKey only.
+
+### Explore options for free
+
+**Find the cheapest image option**
+
+```text
+I need one 512×512 photo of a green glass bottle on
+white marble. Which models can do this? Compare the
+quotes in credits and recommend the cheapest option.
+Stop before generating anything.
+```
+
+**Compare video prices**
+
+```text
+How much would a five-second silent video of a kite over
+the ocean cost? Compare 480p, 720p and 1080p across the
+available models in a table. Only get quotes.
+```
+
+### Generate an image, then turn it into a video
+
+This prompt can start **two paid tasks**. The video uses the finished
+image as its first frame. Each task has its own spending limit, so the
+agent needs to subtract the image charge before approving the video.
+
+```text
+I have 15 credits for a photo and a short video for my
+origami tutorial. Pick the cheapest quote for each step.
+
+First, make one 512×512 image of a yellow paper boat on a
+calm teal lake at sunrise. Stop if the quote exceeds 2 credits.
+
+Once the image is ready, use it as the first frame of a
+silent two-second 480p video. Keep the camera still as the
+boat drifts right, leaving ripples. Get a fresh quote with
+the image attached. If it exceeds my remaining budget, send
+me the image and stop. Otherwise, make the video once.
+
+Send me both download links, their expiration times and
+the actual credits spent on each step and in total.
+```
+
+For example, if the image costs **1 credit**, the video can use up to
+**14 credits**. A 6-credit clip brings the total to **7 credits**, leaving
+**8 credits** of the original budget.
+If you stop after the image, you still pay for that image.
+
+### Try a single task
+
+These prompts can spend credits. For an edit or animation, attach your
+own file or provide a [reference link](/api-reference/media/overview#reference-files)
+that will stay valid while the task runs.
+
+<AccordionGroup>
+  <Accordion title="Generate a product photo">
+    ```text
+    Create one 512×512 photo of a white ceramic cup on a
+    sunny windowsill. Use the cheapest available option.
+    Check the quote first and spend at most 2 credits.
+    ```
+  </Accordion>
+  <Accordion title="Edit an existing image">
+    ```text
+    In the attached photo, change the background to pale
+    blue. Keep the bottle, label and shadows unchanged.
+    Quote one 1024×1024 edit including my reference photo.
+    Only proceed if the maximum is 5 credits or less.
+    ```
+  </Accordion>
+  <Accordion title="Generate a video from text">
+    ```text
+    Make a silent two-second 480p video of a red kite
+    rising above the waves. Use a wide 16:9 shot.
+    Get a quote first and spend at most 10 credits.
+    ```
+  </Accordion>
+  <Accordion title="Animate a photo">
+    ```text
+    Use the attached photo as the first frame. Keep the
+    camera still and let the clouds move slowly to the left.
+    Quote a silent two-second 480p clip with this photo.
+    Generate it only if the maximum is 10 credits or less.
+    ```
+  </Accordion>
+  <Accordion title="Extend a video">
+    ```text
+    Continue my two-second clip of a train leaving a station.
+    Keep the same camera angle as the train disappears.
+    Quote two more seconds at 480p without sound, including
+    the cost of the original clip. Only proceed if the full
+    quote is 25 credits or less.
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Choose a model
+
+| Models | What you can do | How usage is measured |
+| --- | --- | --- |
+| `qwen-image-3.0`, `qwen-image-3.0-pro` | Generate images or edit up to 3 reference images | Input and output images separately |
+| `qwen-image-2.1-pro`, `qwen-image-2.1-turbo` | Generate images or edit with up to 10 reference images | Output images |
+| `wan3.0-video`, `wan3.0-video-prime` | Generate, edit or extend clips. Output can be 2–30 seconds, with input and output video limited to 30 seconds combined. | Input and output video seconds at the output resolution |
+| `happywan`, `happywan-prime` | Generate, edit or extend clips up to 45 seconds. Edits use automatic duration and aspect ratio. | Input and output video seconds at the output resolution |
+
+Images default to one 1024×1024 output. Video generation defaults to five
+seconds at 720p with audio off. Supported resolutions are 480p, 720p and
+1080p SDR. Audio options apply to video soundtracks and reference audio.
+
+The catalog uses the Singapore International deployment
+(`ap-southeast-1`, `international`). International excludes mainland China.
+The Singapore endpoint does not guarantee that all inference runs in Singapore.
+Use `find_tools(prefix="media")` and `Media/listModels` to check availability.
+
+## Manage access
+
+Where media is available, **Image & video** is on by default in the
+[Console Marketplace](https://console.agentkey.app/store). Turning it off
+blocks media requests for all keys and connected agents on your account,
+including status checks and cancellations.
+
+<Warning>
+  Turning off the category does not cancel tasks. Accepted tasks can still
+  finish and use credits. If you want to stop a queued task, try canceling it
+  before you switch off the category.
+</Warning>
+
+<Card title="Media API reference" icon="code-xml" href="/api-reference/media/overview">
+  Browse all six calls, quote a task, send URL or Base64 references, and read the final bill.
+</Card>

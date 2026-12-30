@@ -1,6 +1,6 @@
 ---
 title: "Requests"
-description: "Base URL, authentication, request body rules and the parameters every Scenario Method shares."
+description: "Base URL, authentication, request body rules and shared Scenario Method parameters."
 ---
 
 Every Scenario Method is one HTTP call:
@@ -11,8 +11,8 @@ Authorization: Bearer ak_...
 Content-Type: application/json
 ```
 
-The body is a JSON object with the method's parameters. The response is always a
-JSON envelope — see [Responses](/api-reference/scenario/responses).
+Send the method's parameters as a JSON object. Check the HTTP status and
+any category refusal before using the [response](/api-reference/scenario/responses).
 
 ## Endpoints
 
@@ -46,8 +46,8 @@ invalid key returns `401`. See [Authentication](/authentication).
 - Schemas are strict. A field the method does not declare is rejected with
   `400` and `error_type: "validation"` — nothing is silently ignored, so a
   typo or an upstream parameter name never slips through.
-- Every parameter has a type, and enums are enforced. Defaults are applied on
-  the server (`limit` defaults to 20 on paged methods).
+- The server validates types and enum values, then applies the method's
+  defaults. Check `limit` on each paged method.
 - The exact schema of a method is on its page in the sidebar, in
   `GET /v2/ops/{method}` as `input_schema`, and in the OpenAPI document.
 
@@ -65,7 +65,7 @@ method accepts, and the valid values, are on the method's page.
 | `sort` | enum | Ordering, e.g. `latest` / `top` for posts, `relevance` / `recent` / `citations` for papers. |
 | `country` | enum or string | ISO 3166-1 alpha-2 country code — a marketplace on Amazon, a trend region on X, a ship-to country on AliExpress. |
 | `lang` | string | BCP 47 language tag for the content you want, e.g. `en`, `zh`. |
-| `time_range` | enum | Recency window: `day`, `week`, `month`, `all`. |
+| `time_range` | enum | Requested time window. Check the method's enum. [Xiaohongshu search](/api-reference/scenario/methods/social-xiaohongshu-post-search) accepts `all`, `day`, `week` and `half_year`. For a strict cutoff, check `published_at` on each result. |
 | `symbol` | string | Ticker or token symbol (`AAPL`, `0700.HK`, `BTC`). Case-insensitive where noted. |
 | `url` | string | A full URL when the method works on a page or document rather than an ID. |
 
@@ -75,8 +75,13 @@ platform filters; finance methods add `start` / `end`, `period`, `statement`,
 
 ## Reserved parameters
 
-Four parameters exist on every method. They control routing and the shape of
-the response, not what the method does.
+Provider-routed methods accept the following parameters to control routing
+and response fields. Check `reserved_params` in a method's description.
+
+[`social.post.get_free`](/api-reference/scenario/methods/social-post-get_free)
+accepts only `url` or the pair `platform` and `id` (a string). Sending
+`id_or_url`, `provider`, `routing`, `fields` or `include_raw` returns `400`.
+See the [free lookup examples](/capabilities/social#read-one-public-post-for-free).
 
 <ParamField body="routing" type="object">
   Override provider selection: `order`, `only`, `allow_fallbacks`, `strategy`.

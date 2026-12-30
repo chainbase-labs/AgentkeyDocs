@@ -1,12 +1,13 @@
 ---
 title: "Subscription & Billing"
-description: "A monthly plan with included credits — and extra credits when you need more."
+description: "Compare plans, top up on Free and estimate the credits for a tool call or media task."
 ---
 
-AgentKey bills through a **subscription**. Each plan includes a monthly **credit
-allowance** shared across every service, every surface and every agent you use.
-Nothing is billed automatically beyond your plan: when the allowance runs out you
-buy extra credits or move up a plan.
+You can start on **Free** and buy extra credits whenever you need them. A one-time
+top-up leaves your plan unchanged. If you want a larger monthly allowance, choose
+a paid subscription.
+
+Every agent, API key and service on your account shares the same balance.
 
 ## Plans
 
@@ -17,48 +18,92 @@ buy extra credits or move up a plan.
 | **Pro** | Daily, serious work. Priority support and higher concurrency limits. |
 | **Max** | Heavy, production workloads. Dedicated support, highest concurrency and an SLA. |
 
-Included credits, prices and the annual discount are on the
-[pricing page](https://agentkey.app/pricing.html). You can upgrade, downgrade or
-cancel anytime from the [console](https://console.agentkey.app).
+Compare included credits, prices and annual discounts on the
+[pricing page](https://agentkey.app/pricing.html). Annual subscriptions are
+billed upfront for the year and grant credits each month.
 
 ## Credits
 
-A credit is the unit AgentKey uses to measure usage. Different tools consume
-different amounts depending on the provider, the data source and the request:
+Your plan or top-up pack determines how much you pay for credits. The same
+request with the same billable usage costs the same number of credits across
+plans, even when it draws from both your monthly allowance and a top-up.
 
-- **Catalog tools** show their per-call cost in `find_tools` and `describe_tool`.
-  Metered tools (for example page scraping) quote a minimum; the execute result
-  reports the actual `credits_charged`.
-- **Scenario Methods** have one fixed price each, shown in the catalog and in
-  describe, charged once per successful call whichever provider served it.
+- **Synchronous catalog tools** show pricing in `find_tools` and
+  `describe_tool`. For metered tools, read the billing note before calling.
+  Each successful lookup can incur a charge, even if the result is empty.
+  Failed upstream attempts with a non-2xx status are refunded.
+- **Scenario Methods** list their rates in the method catalog. Most have a
+  fixed price. [Metered methods](/api-reference/scenario/routing-and-pricing)
+  such as `web.scrape` report actual usage in `credits_charged`.
+  When available, [`social.post.get_free`](/capabilities/social#read-one-public-post-for-free)
+  costs zero credits and never switches to a paid lookup automatically.
+- **Image and video tasks** have a free [quote](/api-reference/media/overview)
+  based on the model, inputs and output settings. Creating a task reserves
+  credits. Repeated status checks are free.
 
-Calls draw down the monthly allowance first, then any extra credits.
+### Media examples
+
+| Task with a text prompt and no reference files | Credits |
+| --- | ---: |
+| One 512×512 image with `qwen-image-2.1-turbo` | 1 |
+| Five seconds of 720p video with `wan3.0-video` | 30 |
+
+Reference images and videos can change the cost. Get a fresh `Media/quote`
+with the inputs and settings you plan to use. The `max_credits` field shows
+the most AgentKey will reserve for that quote.
+
+When the task finishes, AgentKey rounds the total charge for actual usage
+up to the nearest 0.1 credit and releases any unused credits. Check
+`billing.credits_charged` for the final amount.
 
 ## When credits run out
 
-- Monthly credits reset each billing cycle.
-- On a paid plan you can buy **extra credits** — one-time add-ons that outlast
-  the monthly allowance — or upgrade to a bigger plan.
-- On the Free plan, extra credits are not available; upgrade to keep going.
-- Once both the allowance and extra credits are used up, calls return
-  `402 insufficient_credits` with a link to the console. Nothing is charged for
-  those calls, and your agent is told how to continue.
+AgentKey spends monthly credits first and automatically uses extra credits
+for any remainder. If you have 20 monthly credits left, the 30-credit video
+above uses those 20 credits and draws 10 from your extra balance.
+
+- Unused monthly credits expire at each monthly reset, including on annual plans.
+- Extra credits carry over between months and plan changes. You can
+  [top up in the console](https://console.agentkey.app/credits) on any plan,
+  including Free.
+- If the combined balance cannot cover the required reservation, AgentKey
+  returns `402` before starting the work. You can top up, upgrade or wait
+  for your next monthly allowance.
 
 ## See the cost before you spend
 
-Every `find_tools` and `describe_tool` result includes the per-call cost in
-credits, and every Scenario Method lists its fixed price. Before any bulk work,
-multiply the cost by your planned call count and check your remaining credits
-with the free [`agentkey_account`](/api-reference/account) tool.
+For fixed-price work, multiply the price by the planned call count. For media,
+call `Media/quote` for each distinct request and set `max_credits` when
+creating each task. Check your remaining credits with the free
+[`agentkey_account`](/api-reference/account) tool.
 
 <Tip>
-  For work involving several calls or a meaningful credit estimate, confirm the
-  plan and cost with the user before proceeding.
+  For MCP workflows with **3 or more paid calls** or an estimated total of
+  **10 credits or more**, check the balance first. Show the user the steps
+  and estimated cost and ask for confirmation unless they have already
+  approved those steps and that budget.
 </Tip>
 
 ## Managing your plan
 
-Choose or change your plan, buy extra credits and review usage from the
-[console](https://console.agentkey.app). The `agentkey_account` tool returns
-your plan, remaining allowance, extra credits and upstream health at any time —
-and never costs credits to call.
+Open [Credits](https://console.agentkey.app/credits) to see your next reset,
+extra balance, receipts and invoices. Subscriptions renew automatically
+until you cancel. A prepaid term ends on the date shown in the console.
+
+- **Upgrading** mid-cycle prorates the additional charge and credits for the
+  remaining time. Check the amount due before confirming.
+- **Downgrading** takes effect at the next billing period. Your current
+  benefits continue until then.
+- **Switching between monthly and annual billing** on the same plan takes
+  effect at your next renewal.
+- **Canceling** stops renewal. You keep access until the end of the paid
+  period, then move to Free. You can resume the subscription before that date.
+
+<Warning>
+  Changing your plan or billing interval while a cancellation is pending
+  resumes automatic renewal. Check the renewal status in
+  [Credits](https://console.agentkey.app/credits) after making a change.
+</Warning>
+
+Use [Call Logs](https://console.agentkey.app/logs) to review individual
+requests, status codes and credits charged. Filter by date range or API key.

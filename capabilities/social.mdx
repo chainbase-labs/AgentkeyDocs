@@ -4,20 +4,85 @@ sidebarTitle: "Overview"
 description: "Posts, users, comments and trends across dozens of global and Chinese social platforms."
 ---
 
-The **Social** category is AgentKey's largest: thousands of tools covering posts,
-profiles, comments, followers, search and trending feeds on dozens of
-platforms. It is what an agent uses to monitor a brand, measure a trend, pull a
-creator's history or read what a community is saying — without holding
-credentials for each platform.
+Use **Social** tools to find posts and profiles, read comments, track trends
+and monitor mentions across dozens of platforms. Browse `find_tools(prefix="social")`
+to see which platforms are available to your account.
+
+## Read one public post for free
+
+Have a link to a public post? [`social.post.get_free`](/api-reference/scenario/methods/social-post-get_free)
+can return the text, author, media and engagement counts for **0 credits**.
+It checks the shared cache first, then tries a live lookup if both your
+daily allowance and the shared budget permit it.
+
+Check availability first. This public request requires no key.
+
+```bash
+curl -sS https://api.agentkey.app/v2/ops/social.post.get_free
+```
+
+Look for your platform in `enabled_platforms`. A `404` on this GET means
+the method is unavailable on this deployment. Stop there if you only want
+a free result.
+
+Send either a post URL or a pair such as
+`{"platform":"x","id":"2042685174534504571"}`. Keep IDs as strings.
+
+<Accordion title="Accepted post links and IDs by platform">
+  | Platform | Accepted input |
+  | --- | --- |
+  | `x` | A post link on `x.com` or `twitter.com`, or a numeric post ID |
+  | `reddit` | A Reddit post URL containing `/comments/`, or a post ID |
+  | `youtube` | A watch, Shorts or `youtu.be` link, or a video ID |
+  | `tiktok` | A full video URL or numeric video ID. Expand `vm.tiktok.com` and `vt.tiktok.com` links first. |
+  | `douyin` | A video or note URL, `v.douyin.com` short link or numeric post ID |
+  | `xiaohongshu` | A full `xiaohongshu.com/explore/` URL or note ID. Expand `xhslink.com` links first. |
+  | `bilibili` | A full video URL, BV ID or av ID. Expand `b23.tv` links first. |
+  | `weibo` | A Weibo post URL, numeric post ID or nine-character post ID |
+  | `wechat_mp` | A public `mp.weixin.qq.com` article URL only |
+</Accordion>
+
+<Tabs>
+  <Tab title="REST">
+    Enable Social in the [Marketplace](https://console.agentkey.app/store)
+    and send your [bearer key](/authentication), even for free calls.
+
+    ```bash
+    curl -sS https://api.agentkey.app/v2/ops/social.post.get_free \
+      -H "Authorization: Bearer $AGENTKEY_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"url":"https://x.com/NASA/status/2042685174534504571"}'
+    ```
+
+    Check for `disabled: true` first. Otherwise, on HTTP 200, read
+    `data.hit` before accessing `data.post`.
+  </Tab>
+  <Tab title="MCP">
+    Look for `free_social_post_detail` in the results, then check its
+    parameters and run it on your existing connection.
+
+    ```text
+    find_tools(q="X post detail by full URL")
+    describe_tool(name="free_social_post_detail")
+    execute_tool(name="free_social_post_detail", params={"url":"https://x.com/NASA/status/2042685174534504571"})
+    ```
+
+    Read `hit`, `source` and `post` directly on the result. Both interfaces
+    share the same cache and daily allowance.
+  </Tab>
+</Tabs>
+
+| REST result | What to do |
+| --- | --- |
+| `data.source` is `cache` | Read the saved post without using a live lookup. Check `data.fetched_at` for freshness. Counts can change and media links can expire. |
+| `data.source` is `live` | Read the newly fetched post. Check `data.live_lookups_left_today` for the remaining allowance, which resets at 00:00 UTC. |
+| `data.hit` is `false` | No cached post or free live lookup is available. Read `data.message`. If `data.paid_tool` is present, check its price and ask before making a separate paid call. |
 
 ## Platforms
 
-Tools come from several providers — **TikHub**, **JustOneAPI**, **RedFox**,
-**Rnote**, **Sorsa** and **AnyAPI** — and most platforms are served by more
-than one of them, so when one route fails you can pick another from the same `find_tools`
-result. Global platforms are listed first; the Chinese ecosystem, which is
-unusually deep in this catalog, follows. Each platform has its own page with
-example prompts and a full capability list.
+Many platforms have tools from multiple providers, including **TikHub**,
+**JustOneAPI**, **RedFox**, **Rnote**, **Sorsa** and **AnyAPI**. Check the
+platform pages below for examples and available operations.
 
 ### Global platforms
 
@@ -61,18 +126,23 @@ example prompts and a full capability list.
 
 ## Browse the catalog
 
+For a social lookup, describe the platform, action and input type in `q`.
+Distinguish a short share link from a full URL. Save actual links, IDs,
+handles and search terms for the selected tool's `params`.
+
 ```text
 find_tools(prefix="social")                   # the whole category
 find_tools(prefix="social/twitter")           # one platform's subtree
-find_tools(q="what people are saying about AgentKey on X today")
-find_tools(q="小红书上关于防晒霜的热门笔记")        # Chinese works too
+find_tools(q="X recent posts by keyword")
+find_tools(q="小红书笔记评论列表 ID")
+find_tools(q="抖音视频详情短链")
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
 ```
 
 <Note>
-  Endpoints, parameters and per-call costs differ widely across platforms and
-  providers — always `describe_tool` before executing. `execute_tool` calls
-  exactly the tool you name; if you want AgentKey to pick the route and fail
-  over for you, use a Scenario Method.
+  `execute_tool` runs the tool you select. If a read-only lookup fails
+  upstream, check the other providers in the same search results. Match
+  the input type and use `describe_tool` to verify the price and rebuild
+  the parameters. See [Provider Failover](/concepts/auto-failover).
 </Note>

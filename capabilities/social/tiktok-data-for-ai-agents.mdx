@@ -89,10 +89,12 @@ does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+To [look up one video for free](/capabilities/social#read-one-public-post-for-free),
+supply the full TikTok video URL or `tiktok` and the video ID. Expand short
+share links before using the free lookup.
 
 ```text
-find_tools(q="TikTok videos about glass skin posted this week in the US")
+find_tools(q="TikTok video keyword search by date and region")
 find_tools(prefix="social/tiktok")         # browse everything for TikTok
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -123,8 +125,7 @@ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a TikTok developer or Research API account?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Can I control which country's TikTok I see?">
     Partly. Post search accepts a region, and one video-detail route takes a

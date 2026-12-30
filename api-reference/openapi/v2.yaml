@@ -7871,6 +7871,69 @@ paths:
         - tikhub
       x-since: "2026-10-13"
       x-stability: beta
+  /v2/ops/social.post.get_free:
+    post:
+      description: |-
+        Uses the same cache and daily free live allowance as free_social_post_detail. Send a post URL or a platform and string ID. WeChat articles require a URL. Check data.hit before reading data.post. A miss returns a message and may suggest a paid tool, which is never called automatically. Cached metrics can be stale. GET /v2/ops/social.post.get_free lists enabled_platforms.
+
+        Fixed price: 0 credits per successful call, whichever provider serves it.
+      operationId: social_post_get_free
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: false
+              oneOf:
+                - maxProperties: 1
+                  required:
+                    - url
+                - maxProperties: 2
+                  required:
+                    - platform
+                    - id
+              properties:
+                id:
+                  description: Platform-native post ID. Use a string even for numeric IDs.
+                  minLength: 1
+                  type: string
+                platform:
+                  description: Platform slug for an ID, e.g. x, douyin, xiaohongshu, bilibili, youtube, weibo, reddit or tiktok.
+                  minLength: 1
+                  type: string
+                url:
+                  description: Full link to a single post. The platform is detected from the link.
+                  minLength: 1
+                  type: string
+              type: object
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FreePostResultEnvelope'
+          description: Success envelope
+        "400":
+          $ref: '#/components/responses/ValidationError'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        "502":
+          $ref: '#/components/responses/UpstreamFailed'
+        "504":
+          $ref: '#/components/responses/Timeout'
+      security:
+        - ApiKeyAuth: []
+      summary: Get one public social post for free by URL or platform and ID.
+      tags:
+        - social
+      x-action: post.get_free
+      x-price-credits: 0
+      x-pricing: fixed
+      x-providers: []
+      x-since: "2026-12-30"
+      x-stability: beta
   /v2/ops/social.reddit.post.comments:
     post:
       description: |-
@@ -11422,7 +11485,7 @@ paths:
                   type: string
                 time_range:
                   default: all
-                  description: Publish-time window.
+                  description: Requested publish-time window. JustOneAPI V2 may include notes outside this window.
                   enum:
                     - all
                     - day
@@ -11462,8 +11525,8 @@ paths:
       x-price-credits: 2
       x-pricing: fixed
       x-providers:
-        - tikhub
-        - rnote
+        - redfox
+        - anyapi
         - justoneapi
       x-since: "2026-10-12"
       x-stability: beta
@@ -15248,6 +15311,61 @@ components:
               $ref: '#/components/schemas/Forecast'
           type: object
       description: Success envelope whose data is a Forecast.
+    FreePostResult:
+      additionalProperties: false
+      properties:
+        fetched_at:
+          description: Fetch time rounded down to the hour in UTC. Present on a hit.
+          format: date-time
+          type: string
+        hit:
+          description: True if a post was returned. A free miss is HTTP 200 with hit=false.
+          type: boolean
+        live_lookups_left_today:
+          description: Remaining free live lookups today, subject to shared capacity. Resets at 00:00 UTC.
+          minimum: 0
+          type: integer
+        message:
+          description: Why the free lookup could not return a post.
+          type: string
+        paid_tool:
+          description: Optional paid execute_tool suggestion on a miss. Requires a separate call and user approval.
+          properties:
+            credits_per_call:
+              type: number
+            name:
+              type: string
+            params:
+              type: object
+          required:
+            - name
+            - params
+            - credits_per_call
+          type: object
+        platform:
+          description: Resolved platform slug.
+          type: string
+        post:
+          $ref: '#/components/schemas/Post'
+        source:
+          description: Present on a hit. Cache hits use no live allowance.
+          enum:
+            - cache
+            - live
+          type: string
+      required:
+        - hit
+        - platform
+        - live_lookups_left_today
+      type: object
+    FreePostResultEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/FreePostResult'
+          type: object
+      description: Success envelope whose data is a FreePostResult.
     FundingRound:
       additionalProperties: false
       description: One funding round of a company.
@@ -15824,6 +15942,11 @@ components:
         bindings:
           items:
             type: object
+          type: array
+        enabled_platforms:
+          description: Available platform slugs for a cross-platform lookup.
+          items:
+            type: string
           type: array
         input_schema:
           type: object

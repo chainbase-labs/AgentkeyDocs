@@ -4,6 +4,9 @@ description: "Get help and stay up to date."
 ---
 
 <CardGroup cols={2}>
+  <Card title="Email support" icon="mail" href="mailto:support@agentkey.app">
+    Contact the team about your account, billing or a request that failed.
+  </Card>
   <Card title="Console" icon="gauge" href="https://console.agentkey.app">
     Manage keys, your plan, and usage.
   </Card>
@@ -23,12 +26,24 @@ description: "Get help and stay up to date."
   <Card title="Chainbase" icon="building" href="https://chainbase.com">
     The team behind AgentKey.
   </Card>
+  <Card title="Report a tool problem" icon="message-square" href="/api-reference/send-feedback">
+    Send a brief report through your MCP client.
+  </Card>
 </CardGroup>
 
 ## Before reaching out
 
-- Check [Errors](/api-reference/errors) for common issues.
-- Run the free [`account`](/api-reference/account) tool to confirm balance and
-  upstream health.
-- Review the [FAQ](/faq).
+- Check [MCP errors](/api-reference/errors), [Scenario errors](/api-reference/scenario/errors)
+  or [Media errors](/api-reference/media/overview#errors) for recovery steps.
+- Run `execute_tool(name="agentkey_account")` to check your
+  [balance and provider health](/api-reference/account) for free.
+- For a REST request, save the `request_id` if available. For a media task,
+  keep the task ID. Leave keys, private inputs and signed links out of reports.
+
+## Report a problem with `send_feedback`
+
+If your MCP client offers [`send_feedback`](/api-reference/send-feedback),
+you can report missing tools, confusing documentation, incorrect data or
+persistent upstream errors directly from your agent. Reports are free and
+receive no individual reply. For help with an issue, use the channels above.
 

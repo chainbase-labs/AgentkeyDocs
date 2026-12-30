@@ -1,25 +1,22 @@
 ---
 title: "AgentKey"
 sidebarTitle: "Introduction"
-description: "One key that connects your AI agent to the entire digital world."
+description: "Explore 100+ services and 3,000+ tools across AgentKey’s full catalog, from web search and market data to image and video generation."
 ---
 
-**AgentKey** is a unified gateway that gives your AI agent access to the data and
-services it can't reach on its own — web search, page scraping, social media,
-e-commerce catalogs, crypto & on-chain data, finance, business intelligence,
-jobs, travel, weather, academic papers and developer data.
+import CatalogCoverage from "/snippets/catalog-coverage.mdx";
 
-Instead of signing up for, authenticating, and billing a dozen separate APIs,
-you use **one master key**. AgentKey handles auth, routing, and billing for every
-provider behind a single, standardized interface.
+**AgentKey** connects your AI agent to services for web search, data retrieval
+and media generation. [Chainbase](https://chainbase.com) built AgentKey so you
+can use one key and a shared credit balance across providers.
 
-<Note>
-  AgentKey is built by [Chainbase](https://chainbase.com). It exposes thousands
-  of tools from dozens of providers across every category through an MCP
-  server, and fixed-contract **Scenario Methods** through a REST API for
-  developers — all covered by a single subscription with a monthly credit
-  allowance.
-</Note>
+<CatalogCoverage />
+
+Use [MCP](/concepts/discover-describe-execute) to let your agent pick a tool.
+For code that needs a stable response schema, use
+[Scenario Methods](/api-reference/scenario/overview) over REST. For
+[image and video tasks](/api-reference/media/overview), both interfaces share
+the same quotes, task IDs and billing.
 
 ## Why AgentKey
 
@@ -28,14 +25,13 @@ provider behind a single, standardized interface.
     No more juggling 10+ API keys. A single master key handles authentication,
     routing, and billing for every provider — managed from one dashboard.
   </Card>
-  <Card title="One Subscription" icon="wallet">
-    A single plan with a monthly credit allowance shared across all services.
-    Need more? Add extra credits or move up a plan. See
-    [pricing](https://agentkey.app/pricing.html).
+  <Card title="One credit balance" icon="wallet" href="/concepts/subscription">
+    Start on Free. Buy extra credits on any plan or upgrade for a larger
+    monthly allowance.
   </Card>
-  <Card title="Provider Failover" icon="shuffle">
-    Scenario Methods switch to a backup provider when one fails, at the same
-    price and in the same shape — and every attempt is visible in the response.
+  <Card title="Provider Failover" icon="shuffle" href="/concepts/auto-failover">
+    Scenario Methods can try a second eligible provider on upstream failures.
+    The response shows each attempt and the final charge.
   </Card>
   <Card title="Plug and Play" icon="plug">
     Works with Claude Code, Cursor, Codex, Gemini CLI, ChatGPT Desktop, Grok,
@@ -48,9 +44,10 @@ provider behind a single, standardized interface.
 
 | Category | What it unlocks |
 | --- | --- |
+| **[Image & video](/capabilities/media)** | Generate or edit images and videos, extend clips and check the credit cost before submitting a task |
 | **Search** | Web, news, image and LLM-context search via Serper, Tavily, Brave, Perplexity, Exa, Parallel |
 | **Scrape** | Turn any URL into clean markdown; bypass anti-bot pages (Firecrawl, Jina, BrightData) |
-| **Social** | X/Twitter, Reddit, YouTube, Instagram, TikTok, LinkedIn, Xiaohongshu, Douyin, Kuaishou, Bilibili, Weibo, Zhihu, WeChat and more |
+| **[Social](/capabilities/social)** | Search posts, comments and trends on X, Reddit, YouTube, TikTok, Xiaohongshu and more. [Read one post for free](/capabilities/social#read-one-public-post-for-free) on supported platforms. |
 | **E-commerce** | Amazon, eBay, Walmart, Etsy, AliExpress, Shopee, TikTok Shop, Taobao, JD.com, 1688 and more — products, reviews, rankings, shops |
 | **Crypto** | Market data, on-chain, NFTs, DEX pools, wallets, prediction markets, news, social intelligence |
 | **Finance** | Quotes, candles, fundamentals, SEC filings, ownership, estimates, macro series |
@@ -67,26 +64,26 @@ provider behind a single, standardized interface.
     Browse every category and the kinds of tools inside each.
   </Card>
   <Card title="Scenario Methods" icon="code-xml" href="/api-reference/scenario/overview">
-    REST methods with fixed schemas, fixed prices and automatic failover — for
-    developers and enterprise integrations.
+    Call REST methods with stable schemas, published rates and automatic failover.
   </Card>
 </CardGroup>
 
 ## Get started in minutes
 
 <Steps>
-  <Step title="Get your key">
-    Create a free account in the [console](https://console.agentkey.app), then
-    create a master key on the [API Keys](https://console.agentkey.app/api-keys)
-    page.
+  <Step title="Choose how to connect">
+    For an agent, copy the installation prompt from
+    [Get Started](https://console.agentkey.app/get-started) and follow
+    the [sign-in steps](/connect/install). For REST, create a key in
+    [API Keys](https://console.agentkey.app/api-keys).
   </Step>
-  <Step title="Pick a plan">
-    Subscribe once. Your plan's monthly credits work across every service.
+  <Step title="Check your balance">
+    Your Free account can use monthly credits across services. You can top up
+    in the [console](https://console.agentkey.app/credits) without subscribing.
   </Step>
-  <Step title="Install AgentKey — or just call the API">
-    Run `curl -fsSL https://agentkey.app/install.sh | bash`, or pick another
-    method on the [installation page](/connect/install). Writing code? Skip the
-    install and call `POST /v2/ops/{method}` with your key.
+  <Step title="Try a free lookup">
+    Ask your agent to run `find_tools()` to list categories, or browse
+    the [REST catalog](https://api.agentkey.app/v2/ops) without a key.
   </Step>
 </Steps>
 

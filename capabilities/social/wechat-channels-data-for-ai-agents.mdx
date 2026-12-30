@@ -52,11 +52,12 @@ behind the scenes, so one route failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Describe the action and input type in `find_tools`. Pass specific IDs,
+links and keywords in `execute_tool` after checking the tool schema.
 
 ```text
-find_tools(q="WeChat Channels videos about camping from the past week")
-find_tools(q="这个视频号最近发了什么视频")
+find_tools(q="WeChat Channels video search by keyword and date")
+find_tools(q="视频号账号作品列表 账号 ID")
 find_tools(prefix="social/wechat_channels")   # browse everything for Channels
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -82,8 +83,7 @@ return.
 
 <AccordionGroup>
   <Accordion title="Do I need a WeChat account?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="I only have a link copied from WeChat. Is that enough?">
     Yes. A copied video link, preview URL or short feed ID resolves to the

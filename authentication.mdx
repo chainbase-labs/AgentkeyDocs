@@ -1,23 +1,23 @@
 ---
 title: "Authentication"
-description: "How AgentKey authenticates usage with your master key — in agents and in code."
+description: "Sign in through an MCP client or the installer, create API keys for REST and troubleshoot a 401 response."
 ---
 
 import CreateApiKey from "/snippets/create-api-key.mdx";
 
-AgentKey authenticates with a single **master key**. The same key authorizes all
-categories — search, scrape, social, crypto, and more — on both the MCP server
-and the REST API, and is tied to your subscription.
+Your agents and REST clients share one account balance. MCP clients can
+connect through OAuth or an API key. Authenticated REST requests use an API
+key. Each key can access the categories enabled on your account.
 
 ## Your master key
 
-Keys look like `ak_...`. To create one:
+An AgentKey API key looks like `ak_...`. To create one manually, follow these steps.
 
 <CreateApiKey />
 
-The same page lists your keys with their last use; keys that share a label are
-grouped. **Revoke** a key there and anything still using it gets `401` from then
-on.
+The same page groups keys by label and shows when each was last used.
+Select **Revoke** to stop a key from working. Every client using that key
+will receive `401` until you update its configuration.
 
 <Warning>
   Your master key is a secret. Anyone with it can spend your credits. Never commit
@@ -26,33 +26,36 @@ on.
 
 ## In an agent (MCP)
 
-By default you never handle the key at all. The AgentKey MCP server at
-`https://api.agentkey.app/v1/mcp` supports OAuth: the
-[installer](/connect/install) registers the server with no credentials and your
-client opens a browser tab to sign in on first use. Claude Code, Cursor, Claude
-Desktop, Codex, Gemini CLI and most other MCP clients work this way.
+The sign-in steps depend on how you [install AgentKey](/connect/install).
+Both paths below let you sign in through a browser without copying a key.
 
-<Steps>
-  <Step title="Install">
-    Run the one-line installer, a plugin marketplace install, or add the server
-    URL in your client's MCP settings — see [Installation](/connect/install).
-  </Step>
-  <Step title="Sign in">
-    Complete the sign-in prompt your client shows (typically an **Authenticate**
-    action in its MCP panel, or a browser tab that opens on its own).
-  </Step>
-  <Step title="Pick a plan">
-    Subscribe in the [console](https://console.agentkey.app) — see
-    [Subscription & Billing](/concepts/subscription).
-  </Step>
-</Steps>
+### Installer or Skills CLI
+
+The installer runs `npx -y @agentkey/cli --auth-login`. Open the URL it
+prints if your browser doesn't open automatically. Check that the device
+code matches, sign in and approve the connection. Keep the terminal open
+until the CLI confirms which clients it configured.
+
+The CLI writes the issued API key into the selected clients' local MCP
+configurations. Keep these files private. If the code expires, rerun the
+login command. To configure only DeepSeek Harness, for example, run
+`npx -y @agentkey/cli --auth-login --only dsh`.
+
+### Plugin or manual OAuth connection
+
+The Claude Code, Codex and Cursor plugins and the Gemini CLI extension use
+your client's native MCP OAuth flow. Follow the sign-in prompt or choose
+**Authenticate** in the client's MCP settings. If you're adding the server
+manually in an OAuth client, use `https://api.agentkey.app/v1/mcp` and leave
+the `Authorization` header unset. A static header can prevent OAuth discovery.
 
 ### API key fallback
 
-Some clients cannot run MCP OAuth (DeepSeek Harness today, and any client that
-only takes a static header). For those, create a key in the
-[console](https://console.agentkey.app/api-keys) and register the same URL with
-a bearer header. The exact file differs per client, but the entry looks like:
+For a manual connection in a client that requires a static header, create a
+key in [API Keys](https://console.agentkey.app/api-keys). You can copy a sample
+from [Get Started](https://console.agentkey.app/get-started) under **Advanced
+install → API key**. For clients using `mcpServers`, replace `ak_...` locally
+in the following example.
 
 ```json
 {
@@ -66,15 +69,16 @@ a bearer header. The exact file differs per client, but the entry looks like:
 }
 ```
 
-Restart the client afterwards. The AgentKey skill prefers OAuth and only falls
-back to a key when the client can't do better.
+Reload the client and ask it to [check your balance](/api-reference/account)
+to verify the connection for free.
 
 ## In code (REST)
 
-The REST API has no OAuth flow: create a key in the
-[console](https://console.agentkey.app/api-keys) and send it as a bearer token
-on every `POST /v2/ops/{method}` call. The catalog, describe and OpenAPI
-endpoints are public and need no key.
+Send your key as a bearer token on every `POST /v2/ops/{method}` call,
+including free lookups. The Scenario catalog, describe and OpenAPI
+endpoints are public. Tool catalog requests under `/v1/tools`, including
+discovery, require a bearer key. The same applies to all
+[Media API](/api-reference/media/overview) calls, including `GET /v1/media/models`.
 
 ```bash
 curl https://api.agentkey.app/v2/ops/web.search \
@@ -83,13 +87,24 @@ curl https://api.agentkey.app/v2/ops/web.search \
   -d '{"query": "AgentKey"}'
 ```
 
-A missing or invalid key returns `401` with `error_type: "unauthorized"`. See
-[Scenario Methods → Requests](/api-reference/scenario/requests).
+## Troubleshoot a 401
+
+Check the HTTP status first. A missing, invalid or revoked key can produce
+the following response before a Scenario Method or catalog tool runs.
+
+```json
+{"error": "invalid api key", "code": 401}
+```
+
+The response can omit `error_type`. The Media API returns
+`code: "unauthorized"` in its problem details. Check that your environment
+variable is set and the key is still active in [API Keys](https://console.agentkey.app/api-keys).
+For OAuth, sign in again through your client's MCP settings. For a CLI-managed
+connection, rerun `--auth-login` for the affected clients.
 
 ## Storing keys safely
 
-- Prefer the OAuth sign-in in agents; use a key only where you must. In code,
-  read it from an environment variable or a secret manager, never from source.
+- In code, read the key from an environment variable or a secret manager.
 - Use separate keys per environment (development, staging, production) so you can
   rotate one without disrupting the others.
 - Rotate immediately from the console if a key is ever exposed.

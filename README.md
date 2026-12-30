@@ -2,7 +2,8 @@
 
 Documentation for [AgentKey](https://agentkey.app) — one key that connects your
 AI agent to web search, scraping, social media, e-commerce, crypto/on-chain,
-finance, business, jobs, travel, weather, academic and developer data. Built with
+finance, business, jobs, travel, weather, academic and developer data, plus image
+and video generation. Built with
 [Mintlify](https://mintlify.com).
 
 ## Develop locally
@@ -35,14 +36,16 @@ authentication.mdx              # master key usage (MCP and REST)
 connect/                        # installation (one-line / npx / prompt / desktop), supported agents
 concepts/                       # unified key, two ways to call, discover→describe→execute, billing, failover
 capabilities/                   # the categories: search, scrape, social, ecommerce, crypto, finance,
-                                #   business, jobs, travel, weather, academic, developer
+                                #   business, jobs, travel, weather, academic, developer, media
 api-reference/
   introduction.mdx              # the two surfaces
+  media/overview.mdx            # Media REST and MCP workflow and reference
   scenario/*.mdx                # Scenario Methods guides: overview, quickstart, requests, responses,
                                 #   routing-and-pricing, errors
   scenario/methods/*.mdx        # GENERATED — one stub per public method, rendered from the OpenAPI file
   openapi/v2.yaml               # GENERATED — copy of the server's OpenAPI snapshot
-  find-tools.mdx, describe-tool.mdx, execute-tool.mdx, account.mdx, errors.mdx   # MCP meta tools
+  find-tools.mdx, describe-tool.mdx, execute-tool.mdx   # MCP catalog workflow
+  account.mdx, send-feedback.mdx, errors.mdx           # balance, MCP feedback and errors
 scripts/
   sync-openapi.py               # pulls the OpenAPI snapshot from the server repo and regenerates the above
   scenario-excluded.txt         # methods that exist in the snapshot but have no routable provider yet
@@ -76,18 +79,32 @@ publishing.
 
 Requires Python 3 and PyYAML.
 
+The snapshot includes `social.post.get_free`. This method has no paid
+provider bindings. Keep it out of the draft exclusion list. Check
+`GET /v2/ops/social.post.get_free` for the deployment's `enabled_platforms`.
+Keep the REST and MCP examples in `capabilities/social.mdx` in sync.
+
+## Maintaining the media reference
+
+The scenario sync only manages `/v2/ops`. Check `capabilities/media.mdx` and
+`api-reference/media/overview.mdx` against the server's `docs/media.md`,
+`internal/handler/mediaspec/openapi.yaml` and `internal/handler/mediaspec/mcp-catalog.json`
+when the media API changes. Publish these pages when the deployment exposes
+`/v1/media` and the Console has the corresponding Marketplace switch.
+
 ## Notes
 
-- Install methods are real: the default one-line installer
-  (`https://agentkey.app/install.sh` / `install.ps1`), the manual two-step
-  (`npx skills add chainbase-labs/agentkey && npx -y @agentkey/cli --auth-login`,
-  per the skill repo README) and the ClawHub skill `@chainbase/agentkey`.
-  Source of truth for install and setup: https://github.com/chainbase-labs/Agentkey.
-- Prices and plan credits are never written into the docs; pages link to
-  https://agentkey.app/pricing.html instead.
-- The Scenario Methods (`/v2/ops`) reference documents the server as of the
-  snapshot date in `scripts/scenario-excluded.txt`. Publish it once `/v2` is
-  live on `api.agentkey.app`.
+- Match the Console's Get Started prompt and [install instructions](https://agentkey.app/install.md).
+  Check client-specific commands in the [skill repository](https://github.com/chainbase-labs/Agentkey).
+  The installer uses the CLI device-code flow. Native MCP plugins can use OAuth.
+- Verify the optional MCP `send_feedback` arguments in `internal/handler/mcp_feedback.go`
+  and the reporting limit in `internal/store/mcp_feedback.go` in the server repository.
+- Link to https://agentkey.app/pricing.html for current plan prices and allowances.
+  Media examples are in credits per task. Verify them with a free quote before publishing.
+- Keep the full catalog totals in `snippets/catalog-coverage.mdx` separate from
+  the services enabled on a particular deployment. Count tools once across REST and MCP.
+- The Scenario sync script prints the number of methods, public pages and exclusions
+  for the current snapshot. Compare its output with `scripts/scenario-excluded.txt`.
 - Brand assets in `logo/` and `favicon.svg` are placeholders.
 
 ## Deploy
