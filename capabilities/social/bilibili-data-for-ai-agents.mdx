@@ -63,11 +63,13 @@ behind the scenes, so one route failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+For a single video, try the [free lookup](/capabilities/social#read-one-public-post-for-free)
+with the full video URL or `bilibili` and a BV or av ID. Expand `b23.tv`
+links before submitting them.
 
 ```text
-find_tools(q="most played Bilibili videos about Rust tutorials this year")
-find_tools(q="B站上这个UP主最近发了哪些视频")
+find_tools(q="Bilibili video search by keyword and play count")
+find_tools(q="B站 UP 主投稿列表 用户 ID")
 find_tools(prefix="social/bilibili")       # browse everything for Bilibili
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -93,8 +95,7 @@ and per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Bilibili account?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="What is the difference between captions, danmaku and a transcript?">
     Captions are the subtitle tracks attached to a video; danmaku are the

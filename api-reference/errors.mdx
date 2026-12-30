@@ -4,21 +4,45 @@ sidebarTitle: "Errors"
 description: "What the meta tools return when something goes wrong, and how to recover."
 ---
 
-Errors from the catalog tools come back as the tool result, as JSON with
-`error`, `code` and `error_type`. For the REST surface see
+For [media tasks](/api-reference/media/overview#errors), check the returned
+problem or account refusal. A failed task can also appear in a successful
+status response. Never automatically retry a generation request or switch
+providers.
+
+Check the HTTP status first. Authentication can fail before the MCP server
+returns a tool result. For a synchronous tool result, check `isError`, then
+read `error`, `code` and any `error_type` in the JSON. Also check for
+`disabled: true` before reading the data. For REST Scenario Methods see
 [Scenario Methods → Errors](/api-reference/scenario/errors).
 
 | Symptom | `error_type` / shape | Cause | Resolution |
 | --- | --- | --- | --- |
-| `401` | `unauthorized` | Missing, revoked or misconfigured master key | Re-create the `ak_...` key on the console's [API Keys](https://console.agentkey.app/api-keys) page and re-run setup — see [Authentication](/authentication) |
-| `402` | `insufficient_credits` with `action` (`upgrade` or `topup_or_upgrade`) and a console URL | Monthly allowance and extra credits used up | Top up or upgrade in the console — see [Subscription & Billing](/concepts/subscription). No upstream call was made |
-| Unknown tool, with suggestions | fuzzy-match suggestions in the result | Typo or guessed name | Use a suggestion, or re-run [`find_tools`](/api-reference/find-tools). Don't retry blindly |
-| Missing / invalid params | `400` from the provider or a validation message | Skipped the describe step | Always [`describe_tool`](/api-reference/describe-tool) first and copy `execute_as` |
-| Rate limited | `429` / `rate_limit` | The provider throttled the call | Wait, then retry |
-| Provider failed | `5xx`, timeout, or an error inside the provider's payload | Upstream outage or a broken endpoint | Retry via a sibling surface or version, or another provider — see [Provider Failover](/concepts/auto-failover). Cap at two or three attempts; each is billed |
-| `disabled: true` in a `200` result | `{ "disabled": true, "category": "social", "message": "…", "reenable_at": "…" }` | You switched the category off in the console | Don't retry and don't route around it; re-enable under Marketplace if needed |
+| HTTP `401` | `error` and `code: 401`, possibly without `error_type` | Missing, expired or revoked credentials | Stop. Sign in again for OAuth or check the configured bearer key. See [Authentication](/authentication). |
+| `402` | `insufficient_credits` | Combined balance too low for the request | [Top up](https://console.agentkey.app/credits) on any plan, upgrade or wait for your next allowance. No upstream call was made. |
+| `403` | Access denied | Access is restricted | Stop and check account permissions. |
+| Unknown tool | `404` with possible suggestions | The name is wrong or the tool is unavailable | Check the suggestions or re-run [`find_tools`](/api-reference/find-tools). |
+| Missing or invalid params | `400` / `validation` | Parameters do not match the tool | Check [`describe_tool`](/api-reference/describe-tool), including optional ID and URL fields, and correct the inputs. |
+| `429` from AgentKey or an unclear source | `code: 429`, sometimes without `error_type` | Request rate exceeded | Wait and respect `Retry-After` when available. |
+| Upstream throttling | `429` / `rate_limit` | The provider throttled the lookup | For a read-only lookup, follow [Provider Failover](/concepts/auto-failover). |
+| Provider failure | `502` / `provider_error` or `504` / `timeout` | The upstream provider could not complete the request | For read-only social lookups, try another compatible provider first. Never automatically repeat writes or paid generation. |
+| `disabled: true` in a successful result | `category`, `message`, `reenable_at` | The category is off in account settings | Stop. The user can re-enable it under Marketplace. |
+
+## When to try another tool
+
+Stop on a spending cap, insufficient credits or an access refusal. For
+read-only lookups, [limit attempts](/concepts/auto-failover) to 2–3 in total,
+including the first. Each call is settled separately. A successful result can
+incur a charge even if the data is empty.
+
+A [free post lookup](/capabilities/social#read-one-public-post-for-free) with
+`hit: false` is a normal miss. Read `message` and ask before using any
+suggested paid tool.
+
+If an upstream problem persists after a permitted retry, use
+[`send_feedback`](/api-reference/send-feedback) when available or contact
+[Support](/support). Never retry just to report an error.
 
 <Tip>
-  When in doubt, run the free [`agentkey_account`](/api-reference/account) tool:
-  it confirms both your balance and every provider's health.
+  The free [`agentkey_account`](/api-reference/account) tool reports the balance,
+  disabled categories and health of monitored providers.
 </Tip>

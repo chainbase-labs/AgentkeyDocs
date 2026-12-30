@@ -52,10 +52,12 @@ task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+For a [free post lookup](/capabilities/social#read-one-public-post-for-free),
+use the full Reddit post URL or `reddit` and the post ID. Retrieve comments
+separately with a comments tool.
 
 ```text
-find_tools(q="what r/LocalLLaMA thinks about the new Llama release")
+find_tools(q="search Reddit posts by keyword within a subreddit")
 find_tools(prefix="social/reddit")         # browse everything for Reddit
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -83,8 +85,7 @@ parameters and per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Reddit account or API key?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Can it read private or quarantined subreddits?">
     No. Only publicly visible posts, comments, subreddits and profiles are

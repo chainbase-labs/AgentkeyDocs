@@ -1,17 +1,16 @@
 ---
 title: "Supported Agents"
-description: "Every agent AgentKey connects to, with a link to its exact setup steps in the console."
+description: "Browse supported agents and learn how to connect a custom MCP client."
 ---
 
-AgentKey works with the agents below, plus any client that speaks MCP. Each card
-opens the [console get-started flow](https://console.agentkey.app/get-started),
-which detects your OS and gives you the exact command or steps for that agent.
+Each card opens [Get Started](https://console.agentkey.app/get-started).
+Copy the installation prompt and paste it into your agent. For a terminal
+command or a manual MCP configuration, expand **Advanced install**.
 
 <Tip>
-  Not sure which install method applies to you? [Installation](/connect/install)
-  explains the methods — the one-line installer, plugin marketplaces, prompt
-  install and desktop config — and the get-started flow picks the right one
-  for your agent.
+  The [installation guide](/connect/install) covers plugin sign-in, local
+  installers, desktop setup and manual MCP configuration. If you installed
+  AgentKey locally, start a session on the same computer.
 </Tip>
 
 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: "16px", margin: "24px 0"}}>
@@ -184,14 +183,11 @@ which detects your OS and gives you the exact command or steps for that agent.
 
 ## Any other MCP client
 
-Agents that can add a custom MCP server connect with the server URL
-`https://api.agentkey.app/v1/mcp`. Clients that support OAuth sign in to
-AgentKey in the browser; clients that take a header use
-`Authorization: Bearer <your API key>` with a key from the
-[console](https://console.agentkey.app/api-keys).
+Add `https://api.agentkey.app/v1/mcp` as a Streamable HTTP server.
+If your client supports OAuth, leave the authorization header empty and
+sign in through the browser. For clients that require a static header,
+see the [API key example](/connect/install#any-other-mcp-client).
 
-<Card title="More agents and the exact steps" icon="external-link" href="https://console.agentkey.app/get-started">
-  The console get-started page is the source of truth: it lists every supported
-  agent, is updated as new ones are added, and has a "tell us" option if yours
-  is missing.
+<Card title="Request support for another agent" icon="external-link" href="https://console.agentkey.app/get-started">
+  If your agent is missing, tell us which one you use on the console’s Get Started page.
 </Card>

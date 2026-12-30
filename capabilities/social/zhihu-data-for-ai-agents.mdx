@@ -57,11 +57,12 @@ failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Describe the action and input type in `find_tools`. Pass specific IDs,
+links and keywords in `execute_tool` after checking the tool schema.
 
 ```text
-find_tools(q="top answers to this Zhihu question")
-find_tools(q="知乎热榜现在有什么")
+find_tools(q="Zhihu answers by question ID")
+find_tools(q="知乎热榜")
 find_tools(prefix="social/zhihu")          # browse everything for Zhihu
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -87,8 +88,7 @@ costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Zhihu account?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Does it cover paid Salt (盐选) content?">
     Salt titles can be searched like other content types. Whether a given

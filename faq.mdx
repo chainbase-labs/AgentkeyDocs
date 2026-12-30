@@ -5,31 +5,34 @@ description: "Common questions about AgentKey."
 
 <AccordionGroup>
   <Accordion title="What can my agent do with AgentKey?">
-    Things it can't do on its own: search X/Twitter or Xiaohongshu, read any
-    webpage, pull Reddit threads, look up products on Amazon or Taobao, fetch
-    live crypto and market data, read SEC filings, check the weather or find a
-    hotel — all through one key, with no per-source signups.
+    Your agent can search X/Twitter or Xiaohongshu, read web pages and Reddit
+    threads, look up products on Amazon or Taobao, fetch live market data,
+    read SEC filings, check the weather or find a hotel. It can also
+    [generate and edit images and video](/capabilities/media).
   </Accordion>
   <Accordion title="How do I install AgentKey?">
-    One line, about a minute: `curl -fsSL https://agentkey.app/install.sh | bash`
-    on macOS/Linux, or `irm https://agentkey.app/install.ps1 | iex` on Windows.
-    It detects the agents on your machine, installs the AgentKey skill into
-    each one and opens a browser tab to sign in. Other methods — plugin
-    marketplaces, npx, a prompt your chat agent runs, desktop config — are on
-    [Installation](/connect/install).
+    Copy the prompt from [Get Started](https://console.agentkey.app/get-started)
+    into your agent. It follows the [installation instructions](https://agentkey.app/install.md)
+    for its environment. If it runs the installer, approve the device code in
+    your browser and wait for the terminal to confirm setup.
+
+    For a terminal command or an API key configuration, open **Advanced install**.
+    See [Installation](/connect/install) for plugins and other options.
   </Accordion>
   <Accordion title="Do I need to write any code?">
     No. Install with one command — or let your coding agent install and set it up
     for you. After that you just ask your agent in plain language.
 
     If you *want* to write code, use the [Scenario Methods](/api-reference/scenario/overview)
-    REST API instead: fixed schemas, fixed prices, no MCP client needed.
+    REST API for data or the [Media API](/api-reference/media/overview) for generation.
   </Accordion>
   <Accordion title="Can I use AgentKey without MCP?">
     Yes. `POST https://api.agentkey.app/v2/ops/{method}` with your key as a
     bearer token. The catalog, every method's schema and the OpenAPI document are
     public, so you can evaluate the contract before signing up. See the
-    [Scenario Quickstart](/api-reference/scenario/quickstart).
+    [Scenario Quickstart](/api-reference/scenario/quickstart). For image and
+    video tasks, use the [Media REST API](/api-reference/media/overview) with
+    your bearer key.
   </Accordion>
   <Accordion title="Which platforms are covered?">
     Social: X/Twitter, Reddit, YouTube, Instagram, TikTok, LinkedIn,
@@ -40,29 +43,45 @@ description: "Common questions about AgentKey."
     `find_tools(prefix="social")`. See [Capabilities](/capabilities/overview).
   </Accordion>
   <Accordion title="How much does it cost?">
-    AgentKey is subscription-based. Each plan includes a monthly credit allowance
-    covering everything your agent uses. When it runs out, buy extra credits on
-    a paid plan or upgrade; the Free plan never converts on its own. Every Scenario Method has one fixed price shown in the catalog;
-    every catalog tool's per-call cost is shown when you describe it. Plans and
-    prices are on the [pricing page](https://agentkey.app/pricing.html); see
-    [Subscription & Billing](/concepts/subscription) for how credits work.
+    Every account shares one credit balance across its tools and agents.
+    Check the rate with `describe_tool` or the Scenario Methods catalog.
+    For media, request a free `Media/quote` before creating a task.
+    Your plan and top-up pack determine the cash price of your credits.
+    See [pricing](https://agentkey.app/pricing.html) and
+    [Subscription & Billing](/concepts/subscription).
+  </Accordion>
+  <Accordion title="Can I buy extra credits on Free?">
+    Yes. [Top up in the console](https://console.agentkey.app/credits) without
+    starting a paid subscription. AgentKey uses your monthly credits first,
+    then automatically draws on the extra balance. Unused top-ups carry over
+    when monthly credits reset.
+  </Accordion>
+  <Accordion title="Can I read a social post for free?">
+    When available, [`social.post.get_free`](/capabilities/social#read-one-public-post-for-free)
+    retrieves one public post for zero credits. It requires an API key over
+    REST. In an agent, use `free_social_post_detail`. Both check the same cache
+    and share a daily allowance for live lookups. A miss never starts a paid
+    lookup automatically.
   </Accordion>
   <Accordion title="Which agents does it work with?">
-    Many agents — including Claude Code, Cursor, Windsurf, Gemini CLI, Codex,
-    Warp, OpenClaw, Claude Desktop, and more — plus any MCP- or Skills-compatible
-    client. See [Supported Agents](/connect/supported-agents) for the full list.
+    Claude Code, Cursor, Gemini CLI, Codex, OpenClaw and Claude Desktop are
+    among the [supported agents](/connect/supported-agents). Other MCP clients
+    can connect over Streamable HTTP. If you install the skill separately,
+    make sure the [MCP server](/connect/install#any-other-mcp-client) is
+    connected too.
   </Accordion>
   <Accordion title="Why not just sign up for each API myself?">
-    You can — but Twitter's developer access alone is ~$100/month plus OAuth
-    setup, then repeat for search, scraping, Reddit, and more. AgentKey gives your
-    agent all of it through one account, and Scenario Methods fail over to a
-    second provider for you when one goes down.
+    With AgentKey, your agents share one account and balance across providers.
+    For supported [Scenario Methods](/api-reference/scenario/overview), you
+    can keep the same request format when AgentKey switches providers.
   </Accordion>
   <Accordion title="What happens when a provider is down?">
-    Scenario Methods try the next eligible provider automatically, refund the
-    failed attempt and tell you what happened in `attempts`. Catalog tools run
-    the exact tool you name, so there your agent picks an alternative — most
-    capabilities exist on more than one provider. See
+    For a retryable upstream failure, a routed Scenario Method can try a
+    second eligible provider automatically. It refunds the failed attempt
+    and reports what happened in `attempts`. For a read-only catalog lookup,
+    your agent can choose another tool after checking its inputs and cost.
+    For media tasks, keep checking the original task ID to avoid duplicate
+    submissions. See
     [Provider Failover](/concepts/auto-failover).
   </Accordion>
   <Accordion title="How does my agent know which tool to call?">
@@ -70,23 +89,41 @@ description: "Common questions about AgentKey."
     [Discover → Describe → Execute](/concepts/discover-describe-execute).
   </Accordion>
   <Accordion title="How do I update or uninstall?">
-    The skill checks for a new version on the first call of a session and offers
-    to upgrade; `npx skills update agentkey` forces it. To remove everything,
-    run `curl -fsSL https://agentkey.app/uninstall.sh | bash` (macOS/Linux) or
-    `irm https://agentkey.app/uninstall.ps1 | iex` (Windows). Details on
-    [Installation](/connect/install#update-and-uninstall).
+    Run `npx skills update agentkey` for a Skills CLI installation. For a
+    marketplace plugin, use your client's update or uninstall controls.
+    The hosted MCP server updates automatically.
+
+    The [uninstall scripts](/connect/install#update-and-uninstall) clean up
+    local files and client settings. Revoke unused keys separately in
+    [API Keys](https://console.agentkey.app/api-keys). Check for other clients
+    using the same key first. To end a paid subscription, cancel it in
+    [Credits](https://console.agentkey.app/credits).
   </Accordion>
   <Accordion title="Is my key safe to share with my agent?">
-    Most agents never see a key: they sign in to AgentKey through the browser.
-    Where you do use a key — a client without MCP OAuth, or the REST API —
-    never paste it into a chat or commit it to source control; store it as an
-    environment variable. See [Authentication](/authentication).
+    Never paste your key into chat. OAuth plugins handle sign-in through
+    your client. The installer uses browser approval to write an API key
+    into local MCP settings. Keep those files private and use environment
+    variables or a secret manager in code. See [Authentication](/authentication).
   </Accordion>
   <Accordion title="What does AgentKey collect?">
-    The hosted service never sees your local files, credentials or
-    conversations. The skill sends anonymous usage telemetry — which agent it
-    runs in, its version, upgrade outcomes — never queries or responses. Opt out
-    with `touch ~/.config/agentkey/telemetry-disabled`, or install with
-    `--no-telemetry`.
+    AgentKey processes the inputs your client sends. For [media tasks](/api-reference/media/overview#reference-files),
+    this includes prompts, reference URLs and any files submitted as Base64.
+    AgentKey reads submitted references to validate them and makes the inputs
+    available to the model provider for generation. Keep signed URLs private and
+    only submit files you have permission to share.
+
+    Setup and update telemetry can include a device fingerprint, operating
+    system, detected and configured clients, skill version and upgrade
+    outcomes. These events can be linked to your account. They exclude
+    tool queries and responses. To opt out, pass `--no-telemetry` to the
+    Bash installer or `-NoTelemetry` to the PowerShell installer. If you run
+    the CLI directly, set `AGENTKEY_TELEMETRY=0` in its environment.
+    The installer and the skill's update checker also honor an empty
+    `telemetry-disabled` file in the default `~/.config/agentkey/` directory.
+
+    When [`send_feedback`](/api-reference/send-feedback) is available, your agent can also send
+    a separate problem report. AgentKey stores the report with your account
+    ID, API key ID when applicable and client user agent. Leave out raw
+    queries, payloads, credentials and personal information.
   </Accordion>
 </AccordionGroup>

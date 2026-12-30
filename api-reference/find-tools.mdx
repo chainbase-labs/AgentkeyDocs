@@ -8,55 +8,78 @@ The single entry point to the tool catalog. Pass `q` to search semantically,
 subtree. Omit both to list the top-level categories.
 
 <ParamField body="q" type="string">
-  The user's original phrasing — not a single extracted keyword. English,
-  Chinese and mixed queries work. Examples: `"search the latest OpenAI news"`,
-  `"find trending posts on X about GPT"`, `"抓取 https://example.com 的正文"`.
+  Describe the task in English, Chinese or both. Include the action and the
+  platform where relevant. For example, try `"search the latest OpenAI news"`
+  or `"抓取网页正文"`.
 </ParamField>
 
 <ParamField body="prefix" type="string">
   A tree path such as `social`, `social/twitter`, `crypto/market`,
-  `ecommerce/taobao` or `search/serper`. The top level is the category list;
-  the second level is a platform for social, e-commerce and developer, a
-  capability for crypto, and the provider elsewhere.
+  `ecommerce/taobao` or `search/serper`. The first level is the category.
+  The second level is a platform for social, e-commerce and developer, a
+  capability for crypto, and a resource for `media` (models, quotes or tasks).
+  For generation, call `find_tools(prefix="media")` without `q`. Save prompts,
+  files and reference URLs for the media tools.
 </ParamField>
 
-<Tip>
-  Don't pre-extract a keyword. Passing the full intent lets both the action verb
-  ("search", "scrape", "trending") and any platform mention reach the ranker.
-</Tip>
+## Social lookups
+
+Include the platform, action and input type in `q`. A tool that accepts a
+full URL may not accept a short share link. Pass the actual URL, ID, handle
+or search keywords later in `execute_tool` parameters.
+
+```text
+find_tools(q="get an X post by full URL")
+find_tools(q="抖音视频详情短链")
+find_tools(q="小红书笔记评论列表 ID")
+```
+
+For one public post, look for [`free_social_post_detail`](/capabilities/social#read-one-public-post-for-free)
+when available. For a paid lookup, keep compatible results from other
+providers in case you need a [fallback](/concepts/auto-failover).
 
 ## Search results
 
 ```text
-find_tools(q="search recent tweets about AgentKey on X")
+find_tools(q="search recent posts on X by keyword")
 ```
+
+This example shows two matches for the same task.
 
 ```json
 {
   "mode": "semantic",
-  "query": "search recent tweets about agentkey on x",
-  "count": 10,
+  "query": "search recent posts on x by keyword",
+  "count": 2,
   "tools": [
     { "name": "Sorsa/post_search_tweets", "summary": "Search Tweets", "cost": 1, "score": 0.69, "recommended": true, "fit": 0.9 },
-    { "name": "Serper/search", "summary": "Web search", "cost": 0.2, "score": 0.71 }
+    { "name": "TikHub/fetch_search_timeline_api_v1_twitter_web_fetch_search_timeline_get", "summary": "Search", "cost": 0.2, "score": 0.71 }
   ]
 }
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `name` | The canonical `Provider/Operation` identifier to pass to `describe_tool` and `execute_tool`. |
+| `name` | Pass this exact name to `describe_tool` and `execute_tool`. Most names follow `Provider/Operation`. |
 | `summary` | What the tool does, in one line. |
-| `cost` | Per-call price in credits. For metered tools this is the minimum; `describe_tool` has the detail. |
-| `score` | Retrieval similarity, 0–1. Useful for ordering, not a quality guarantee. |
-| `recommended` | Present on at most one result: the single best match once validated. Prefer it unless the user asked for alternatives. |
-| `fit` | Present on validated results: how well the tool fits the request, 0–1. A result without `fit` was not validated, not rejected. |
+| `cost` | Price in credits for a fixed-price call. Check `describe_tool` if the field is absent. |
+| `metered`, `billing_note` | The final cost depends on usage. The tool may show a minimum or require a quote. |
+| `disabled`, `note` | The account has disabled this capability. Stop and follow the account settings. |
+| `unavailable` | The tool is currently unhealthy. Skip it. |
+| `score` | Similarity to the query. Use it to compare results. |
+| `recommended` | At most one validated result carries this flag. Prefer it unless the user asked for alternatives. |
+| `fit` | Estimated match from 0 to 1. Only validated results have this value. |
+
+For [image and video tasks](/api-reference/media/overview), use `Media/quote`
+to price your inputs and settings. The search result cannot predict the charge.
 
 ## Browsing
 
 ```text
 find_tools(prefix="social/twitter")
 ```
+
+The example shows three of the returned paths.
 
 ```json
 {
@@ -71,13 +94,12 @@ find_tools(prefix="social/twitter")
 }
 ```
 
-Browse items are tree paths. Pass a leaf path to `describe_tool` and it resolves
-to the canonical tool; a non-leaf path lists the next level, with up to five
+Pass a leaf path to `describe_tool` to resolve the canonical tool. Pass a group
+path to `find_tools` as `prefix` for the next level, with up to five
 representative tools per group.
 
 <Note>
-  `list_tools` is deprecated: it performed this same tree walk. It still answers,
-  but new integrations should call `find_tools(prefix=…)`.
+  `list_tools` is deprecated. Use `find_tools(prefix=…)` for the same tree walk.
 </Note>
 
 ## Next step

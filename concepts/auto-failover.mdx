@@ -1,19 +1,18 @@
 ---
 title: "Provider Failover"
-description: "Scenario Methods fail over to a second provider automatically. Catalog tools run the tool you name."
+description: "Learn when a Scenario Method can switch providers and how to recover from a failed catalog lookup."
 ---
 
 Upstream providers have outages, rate limits and the occasional broken
 response. How AgentKey handles that depends on which surface you call.
 
-## Scenario Methods: automatic
+## Scenario Methods
 
-Every [Scenario Method](/api-reference/scenario/overview) is backed by one or
-more providers in a curated order. When the first provider fails in a way that
-is its fault — a transport error, a 5xx, a rate limit, an error hidden inside a
-200, a body that is no longer the expected shape — the server refunds that
-attempt and tries the next eligible provider. At most two attempts are made,
-inside the method's time budget.
+For [Scenario Methods](/api-reference/scenario/overview) with provider
+routing, AgentKey can try a second eligible provider if the first times out,
+rate-limits the request, returns a server error or sends an invalid response.
+AgentKey refunds the failed attempt and makes **at most two attempts** within
+the method's time budget.
 
 ```
 POST /v2/ops/social.x.post.search
@@ -24,42 +23,59 @@ POST /v2/ops/social.x.post.search
   provider: "tikhub"   credits_charged: 1.0 (the method price, unchanged)
 ```
 
-What makes this safe to rely on:
+- **Cost.** A fixed-price method costs the same whichever provider succeeds.
+  For metered methods read `credits_charged` for the final amount.
+- **Response.** Providers share the method's output schema. The result names
+  the serving `provider`, lists `attempts[]` and identifies fields the provider
+  cannot supply in `unsupported_fields`.
+- **Empty results.** A valid empty page can be billed and ends the search.
+  A missing object normally ends the request too. For Xiaohongshu post
+  search, an unbilled RedFox miss can trigger a second attempt with AnyAPI.
 
-- **The price does not move.** You pay the method's fixed price whichever
-  provider ends up serving the call.
-- **The shape does not move.** Both providers are mapped to the same output
-  schema; fields one provider structurally lacks are listed in
-  `unsupported_fields`.
-- **Nothing is hidden.** The response names the `provider` that answered and
-  lists every attempt in `attempts[]`.
-- **It only switches on provider faults.** A bad parameter, a missing object or
-  an empty result is returned as such and never costs you a second call.
-
-You can also steer it: pin a provider, change the order, or turn fallbacks off
-with the `routing` parameter. See
+Use `routing` to pin a provider, change the order or disable fallbacks.
+A pagination cursor locks later pages to the original provider. See
 [Routing & Pricing](/api-reference/scenario/routing-and-pricing).
 
-## Catalog tools: you choose the tool
+The free [`social.post.get_free`](/api-reference/scenario/methods/social-post-get_free)
+method checks the shared cache and free live allowance. It accepts no routing
+overrides and never switches to a paid call. A miss returns `data.hit: false`.
 
-`execute_tool` runs exactly the `Provider/operation` you name and returns that
-provider's payload. There is no automatic switch to another provider — a
-different tool would return a different payload, which a caller that chose a
-specific tool would not expect.
+## Image and video tasks
 
-When a catalog call fails upstream, the retry is yours to make, and usually
-cheap: most capabilities exist on more than one provider.
+[Media tasks](/api-reference/media/overview) have no automatic provider
+failover. If task creation times out, check the existing task ID first.
+Never resubmit automatically. To recover the submission at the user's request,
+use the identical request and original idempotency key. A new key can create
+a second billable task.
 
-1. **Sibling surface** — many providers expose the same operation under an app
-   path and a web path (`…/app/…` vs `…/web/…`); try the other one.
-2. **Sibling version** — endpoints carrying `v1` / `v2` / `v3` in the name are
-   parallel versions of the same operation.
-3. **Another provider** — `find_tools` lists every provider for a capability;
-   `describe_tool` the equivalent tool and call it.
+## Synchronous catalog tools
 
-Each retry is a separate billed call, so cap it at two or three attempts.
+[`execute_tool`](/api-reference/execute-tool) runs only the tool you name.
+Your agent chooses whether to try another tool. Use fallbacks **only for
+read-only lookups**. Never automatically repeat writes or paid generation.
+
+| What happened | What to do |
+| --- | --- |
+| Access denied, disabled category, insufficient credits or a spending cap | Stop. See [MCP errors](/api-reference/errors). |
+| AgentKey returned `429`, or the source of the limit is unclear | Wait and respect `Retry-After` when available. |
+| A social provider timed out, failed or throttled the lookup (`error_type: "rate_limit"`) | Choose another provider from the same `find_tools` results that supports the same platform, action and input type. |
+| The provider explicitly retired a social endpoint version | Try another version from that provider first. |
+| An upstream provider failed during another read-only lookup | Try the equivalent app or web endpoint, then another version, then another provider if the attempt limit allows. |
+
+Skip disabled or unavailable tools. Call `describe_tool` on each alternative,
+check the cost against the approved budget and rebuild the parameters from
+the original input. For example, when searching recent posts on X,
+`Sorsa/post_search_tweets` takes `query` and `order: "latest"`, while the
+TikHub search timeline tool takes `keyword` and `search_type: "Latest"`.
+Never transfer a pagination token between providers.
+
+Limit the lookup to **2–3 attempts in total**, including the first. Each
+attempt may incur a separate charge. AgentKey releases the reservation for
+a failed synchronous call. A successful empty result can still cost credits.
+Stop as soon as you have the requested data or run out of eligible options.
+Tell the user which route worked or why you stopped.
 
 <Card title="Check upstream health first" icon="heart-pulse" href="/api-reference/account">
-  The free `agentkey_account` tool reports every provider's health and latency, and
-  `GET /v2/ops/{method}` shows live health per provider for one method.
+  The free `agentkey_account` tool reports health and latency for monitored
+  providers. `GET /v2/ops/{method}` shows the bindings for one method.
 </Card>

@@ -3,17 +3,26 @@ title: "agentkey_account"
 description: "Check remaining credits and upstream provider health — always free."
 ---
 
-Returns your credit balance and the health of every upstream provider in one
-call. It is **free**: calling it never deducts credits. Run it before bulk or
-expensive work, and when a provider seems to be failing.
+Check your balance, disabled categories and monitored providers before starting
+a large job. This check is free on every plan.
 
-```text
-execute_tool("agentkey_account")
+Over MCP, pass the following arguments to [`execute_tool`](/api-reference/execute-tool).
+The `agentkey_account` operation takes no parameters.
+
+```json
+{"name": "agentkey_account"}
 ```
 
-### Parameters
+Over REST, use your [AgentKey bearer token](/authentication).
 
-None.
+```bash
+curl -sS https://api.agentkey.app/v1/account \
+  -H "Authorization: Bearer $AGENTKEY_API_KEY"
+```
+
+For a smaller response, `GET /v1/credits` returns just the credit fields at
+the top level, and `GET /v1/status` returns just the `services` array inside
+an object. Both use the same authentication and are free.
 
 ### Returns
 
@@ -22,7 +31,7 @@ None.
   "credits": {
     "remaining": 1226.7,
     "unit": "credits",
-    "plan": "pro",
+    "plan": "free",
     "plan_credits": 9.3,
     "extra_credits": 1217.4,
     "extra_credits_enabled": true,
@@ -36,8 +45,7 @@ None.
         { "skill": "search", "provider": "serper", "healthy": true,  "latency_ms": 1530, "checked_at": "2026-10-19T07:38:25Z" },
         { "skill": "search", "provider": "exa",    "healthy": false, "latency_ms": 212,  "checked_at": "2026-10-19T09:48:46Z" }
       ]
-    },
-    { "skill": "social", "statuses": [ "…" ] }
+    }
   ],
   "disabled_categories": []
 }
@@ -46,15 +54,17 @@ None.
 | Field | Meaning |
 | --- | --- |
 | `credits.remaining` | Total credits you can still spend: what is left of the plan allowance plus extra credits. |
-| `credits.plan`, `credits.plan_credits`, `credits.plan_percent_used` | Your plan, what is left of its monthly allowance, and how much of the allowance is used. |
-| `credits.extra_credits`, `credits.extra_credits_enabled` | Extra credits — one-time top-ups, paid plans only — available once the monthly allowance is used, and whether they are enabled. |
-| `services[]` | One entry per category (`skill`) with the last probe of each provider: `healthy`, `latency_ms`, `checked_at`. |
-| `disabled_categories` | Categories you switched off in the console. Tools in them are refused. |
+| `credits.plan`, `credits.plan_credits` | Your current plan and its remaining monthly credits. |
+| `credits.plan_percent_used` | Percentage of this cycle's allowance used (0–100). A mid-cycle upgrade can prorate the allowance. Extra credits are excluded. |
+| `credits.extra_credits` | Remaining extra credits. All plans, including Free, support one-time top-ups. |
+| `credits.extra_credits_enabled` | Returns `true`. AgentKey automatically uses extra credits once the monthly allowance runs out. |
+| `services[]` | Latest health checks for monitored providers grouped by category (`skill`): `healthy`, `latency_ms`, `checked_at`. |
+| `disabled_categories` | Categories switched off for the whole account in [Marketplace](https://console.agentkey.app/store). Calls in these categories are refused. |
 
 <Tip>
-  A provider marked `healthy: false` is still callable, but expect failures.
-  Scenario Methods skip unhealthy providers automatically; with catalog tools,
-  pick a tool from another provider.
+  A failed health check can help you choose an alternative for a read-only
+  lookup. If a category is disabled, respect that setting and skip it.
+  The account owner can re-enable it in Marketplace.
 </Tip>
 
 <Card title="Subscription & Billing" icon="wallet" href="/concepts/subscription">

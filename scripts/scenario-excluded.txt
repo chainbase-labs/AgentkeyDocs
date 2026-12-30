@@ -5,7 +5,7 @@
 # Regenerate from the server repo:
 #   go run ./tools/gen-scenario methods
 # and list every method whose bindings are ALL marked "(draft)".
-# Last synced: 2026-10-20 (184 methods, 16 excluded; 7 methods promoted after the 2026-10-20 re-recording).
+# Run scripts/sync-openapi.py to see the current total, public and excluded counts.
 ecommerce.shopee.product.reviews
 ecommerce.shopee.shop.get
 ecommerce.shopee.shop.products

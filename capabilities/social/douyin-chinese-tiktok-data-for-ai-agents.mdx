@@ -76,11 +76,12 @@ failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+For a single video, the [free lookup](/capabilities/social#read-one-public-post-for-free)
+accepts full post URLs, `v.douyin.com` short links, or `douyin` and a video ID.
 
 ```text
-find_tools(q="Douyin videos about City Walk with the most likes this week")
-find_tools(q="抖音热榜现在排前十的是什么")
+find_tools(q="Douyin video search by keyword sorted by likes")
+find_tools(q="抖音视频详情 短链")
 find_tools(prefix="social/douyin")         # browse everything for Douyin
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -110,13 +111,12 @@ executing — parameters and per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Douyin account or a Xingtu login?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="How fresh are the rankings?">
-    Search, video detail, comments and live status go to the platform at
-    request time. The daily rankings describe the previous day and are
-    refreshed once a day.
+    Daily rankings cover the previous day and refresh once a day. A free
+    video lookup can return cached metrics. Check `fetched_at` before
+    comparing counts.
   </Accordion>
   <Accordion title="Is Douyin the same as TikTok here?">
     No. They are separate platforms with separate tools and separate Scenario

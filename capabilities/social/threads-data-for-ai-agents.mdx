@@ -51,10 +51,11 @@ of accounts and posts you plan to walk.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Describe the action and input type in `find_tools`. Pass specific IDs,
+links and keywords in `execute_tool` after checking the tool schema.
 
 ```text
-find_tools(q="recent Threads posts about the new iPhone")
+find_tools(q="recent Threads posts by keyword")
 find_tools(prefix="social/threads")        # browse everything for Threads
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -75,8 +76,7 @@ whether they take a username or a numeric ID.
 
 <AccordionGroup>
   <Accordion title="Do I need a Threads account or a Meta developer app?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Can it read private profiles?">
     No. Only public posts, replies, reposts and profiles are available, and

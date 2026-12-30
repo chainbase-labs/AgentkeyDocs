@@ -47,11 +47,12 @@ the scenes, so one route failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Describe the action and input type in `find_tools`. Pass specific IDs,
+links and keywords in `execute_tool` after checking the tool schema.
 
 ```text
-find_tools(q="Kuaishou videos about rural cooking with the most likes")
-find_tools(q="快手热榜上现在有什么")
+find_tools(q="Kuaishou video search by keyword sorted by likes")
+find_tools(q="快手热门视频排行榜")
 find_tools(prefix="social/kuaishou")       # browse everything for Kuaishou
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -78,8 +79,7 @@ per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Kuaishou account?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="How does transcription work?">
     It is a two-step task: one call submits the video and returns a task ID,
