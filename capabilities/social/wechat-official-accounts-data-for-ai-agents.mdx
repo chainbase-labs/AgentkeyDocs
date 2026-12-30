@@ -53,11 +53,12 @@ one route failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+For a [free article lookup](/capabilities/social#read-one-public-post-for-free),
+use the full article URL. An article ID alone is insufficient for `wechat_mp`.
 
 ```text
-find_tools(q="full text and read count of this WeChat official account article")
-find_tools(q="这篇公众号文章的阅读量和点赞数")
+find_tools(q="WeChat official account article detail by URL")
+find_tools(q="微信公众号文章阅读量和点赞数 文章链接")
 find_tools(prefix="social/wechat_mp")      # browse Official Account tools
 find_tools(prefix="social/wechat")         # more article, account and Index tools
 describe_tool("<returned Provider/Operation>")
@@ -82,13 +83,12 @@ parameters and per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a WeChat account or an Official Account of my own?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="How fresh are the metrics and rankings?">
-    Article detail, metrics and comments go to WeChat at request time. The
-    viral-article and 100K+ reads rankings describe the previous day and are
-    refreshed once a day.
+    A free article lookup can return cached counts. Check `fetched_at`
+    before comparing articles. The viral-article and 100K+ reads rankings
+    cover the previous day and refresh daily.
   </Accordion>
   <Accordion title="What about WeChat Channels videos?">
     Channels (视频号) is a separate surface with its own tools; see

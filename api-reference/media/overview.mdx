@@ -1,0 +1,244 @@
+---
+title: "Image and video API"
+sidebarTitle: "Media tasks"
+description: "List models, quote a request, create a task, poll for a temporary download link or cancel a queued task through REST or MCP."
+---
+
+The Media API runs [image and video generation](/capabilities/media) asynchronously.
+REST and MCP share task IDs, credit balances and idempotency keys within an
+account. You can create a task over REST and check it from your agent.
+For a chat walkthrough, try the [example prompts](/capabilities/media#example-prompts)
+to create an image and use it as the first frame of a video.
+
+## Operations
+
+Send your [AgentKey bearer token](/authentication) on **every** REST request,
+including model discovery. The base URL is `https://api.agentkey.app/v1/media`.
+In MCP, use `find_tools(prefix="media")`, then `describe_tool` and
+[`execute_tool`](/api-reference/execute-tool) with the catalog names below.
+
+| REST | MCP catalog name | Purpose |
+| --- | --- | --- |
+| `GET /models` | `Media/listModels` | List models, optionally filtered by `operation` |
+| `GET /models/{id}` | `Media/getModel` | Get the model's schemas and billing units |
+| `POST /quotes` | `Media/quote` | Validate the request and estimate credits for free |
+| `POST /tasks` | `Media/createTask` | Reserve credits and queue the generation |
+| `GET /tasks/{id}` | `Media/getTask` | Read status, outputs, usage and billing |
+| `POST /tasks/{id}/cancel` | `Media/cancelTask` | Cancel a task before submission starts |
+
+Only `Media/createTask` and its REST equivalent can start generation. All
+other calls are free. For MCP operations with a path ID, send
+`{"id":"…"}` in `params`. Read the returned object from `structuredContent`
+or the JSON text in older MCP clients.
+
+## 1. Check the model
+
+The following shell examples use Bash, curl, jq and `AGENTKEY_API_KEY`.
+Run them in the same terminal.
+
+```bash
+base=https://api.agentkey.app/v1/media
+auth="Authorization: Bearer ${AGENTKEY_API_KEY:?Set AGENTKEY_API_KEY first}"
+curl -fsS -H "$auth" "$base/models?operation=image.generate" | jq '.data[].id'
+curl -fsS -H "$auth" "$base/models/qwen-image-2.1-turbo" \
+  | jq '.capabilities["image.generate"]'
+```
+
+Each model returns `operations` and a `capabilities` entry for each one.
+Use `input_schema` for prompts and reference roles, `parameters_schema`
+for supported settings and defaults, and `billing_units` for usage.
+The catalog uses Singapore International. The caller cannot override the region
+or provide upstream credentials.
+
+| Operation | Inputs and settings |
+| --- | --- |
+| `image.generate` | Supply `input.prompt`. Choose `n` from 1 to 6 and a `size` such as `1024x1024`. |
+| `image.edit` | Add one or more `reference_image` items to the prompt. |
+| `video.generate` | Use a prompt or supported references. Set `resolution`, `aspect_ratio`, `duration_seconds` and `audio`. |
+| `video.edit`, `video.extend` | Supply a `reference_video` and check the operation schema for the allowed combinations. |
+
+## 2. Quote without spending credits
+
+Always send `model`, `operation`, `input` and `parameters`. An empty
+`parameters` object uses the defaults. A quote validates references but does
+not reserve credits or start inference.
+
+<Tabs>
+  <Tab title="REST">
+    ```bash
+    body='{"model":"qwen-image-2.1-turbo","operation":"image.generate","input":{"prompt":"An orange paper boat on a teal background"},"parameters":{"n":1,"size":"512x512"}}'
+    quote=$(curl -fsS -H "$auth" -H 'Content-Type: application/json' \
+      -d "$body" "$base/quotes")
+    printf '%s\n' "$quote" | jq .
+    ```
+  </Tab>
+  <Tab title="MCP">
+    Pass this object as the arguments to `execute_tool`.
+
+    ```json
+    {
+      "name": "Media/quote",
+      "params": {
+        "model": "qwen-image-2.1-turbo",
+        "operation": "image.generate",
+        "input": {"prompt": "An orange paper boat on a teal background"},
+        "parameters": {"n": 1, "size": "512x512"}
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+The example above estimates **1 credit** for a single image. Check the live
+`estimated_credits`, `max_credits`, `price_version` and `expires_at` before submitting.
+The `quote_id` is valid for **five minutes** for this account, request and
+reference content. Automatic duration or size can reserve the largest
+supported output. For a tighter budget, specify an exact size or duration.
+
+## 3. Create one paid task
+
+Use a fresh idempotency key for each new generation. Keys are 1–128 characters
+and may contain letters, digits, periods, underscores, colons and hyphens.
+Keep both the key and the original request until you have the task ID.
+
+<Warning>
+  Creating a task reserves credits. If you lose the response, recover it with
+  the **same key and identical request**. Do not automatically resubmit, change
+  models or switch providers. A new key can incur another charge.
+</Warning>
+
+The optional `quote_id` checks that the quote still matches. The optional
+`max_credits` limits the reservation and final charge. With neither field,
+the service calculates the current cost when you submit.
+
+<Tabs>
+  <Tab title="REST">
+    Run this only after approving the quoted maximum. This example uses
+    `uuidgen` to generate the required `Idempotency-Key` header.
+
+    ```bash
+    key=$(uuidgen)
+    request=$(jq -ce --argjson q "$quote" \
+      'select(($q.quote_id | type) == "string" and ($q.max_credits | type) == "number")
+       | . + {quote_id: $q.quote_id, max_credits: $q.max_credits}' <<< "$body")
+    task=$(curl -fsS -H "$auth" -H 'Content-Type: application/json' \
+      -H "Idempotency-Key: ${key:?Missing key}" \
+      -d "${request:?Missing quote}" "$base/tasks")
+    printf '%s\n' "$task" | jq .
+    ```
+
+    A new task returns `202` with `Location` and `Retry-After`. An identical
+    replay can return `200` for a completed task, even after quote expiry.
+  </Tab>
+  <Tab title="MCP">
+    Change `name` to `Media/createTask` and keep the quoted `params` unchanged
+    except for three added fields. Set `idempotency_key` to a unique string
+    and copy `quote_id` and the numeric `max_credits` from the approved quote.
+    Send this through `execute_tool` once.
+  </Tab>
+</Tabs>
+
+## 4. Check the task and save the output
+
+Wait for `poll_after_seconds` before each status check. In MCP, call
+`Media/getTask` with the task's `id`. In REST, repeat only the GET.
+
+```bash
+id=$(jq -er '.id' <<< "$task")
+curl -fsS -H "$auth" "$base/tasks/${id:?Missing task ID}" \
+  | jq '{id, status, poll_after_seconds, served_model, output, usage, billing, error}'
+```
+
+| Status | What to do |
+| --- | --- |
+| `queued` | Wait, or cancel before submission begins. |
+| `running` | Keep polling the same task. |
+| `reconciling` | The submission or charge needs verification. Credits remain reserved. Keep the task ID and check again later. |
+| `succeeded` | Download each file promptly. Check `served_model`, `usage` and `billing.credits_charged`. |
+| `failed` | Inspect `error.code` and `error.message`. A successful status check can return HTTP 200 for a failed task. |
+| `canceled` | The reservation has been released. No further polling is needed. |
+
+Save `billing.credits_reserved` from the initial queued task or keep the
+accepted quote’s `max_credits`. The reservation shows the amount **still held**
+and falls to zero when the task finishes.
+
+Compare the original reservation with the final `billing.credits_charged`.
+AgentKey charges for confirmed usage up to the reserved amount and releases
+any difference. For example, generating two images with `qwen-image-3.0`
+from text reserves 3.6 credits. If the model delivers only one billable image,
+AgentKey charges 1.8 credits and releases 1.8. Missing usage fields mean the
+value is unknown.
+
+Each `output[]` item has a temporary `url`, a UTC `expires_at` timestamp,
+`expired` and `expiry_estimated`. An estimated deadline is approximate.
+Download using the signed URL unchanged, without your AgentKey header. Keep
+the URL private. After expiry, `url` becomes `null` and `expired` becomes
+`true`. The task and bill remain accessible. Polling cannot renew the link,
+regenerate the file or refund the charge.
+
+### Cancel a queued task
+
+Use `Media/cancelTask` with the task ID, or send the following REST request.
+
+```bash
+curl -fsS -X POST -H "$auth" "$base/tasks/${id:?Missing task ID}/cancel"
+```
+
+Repeating a confirmed cancellation returns the canceled task. Once submission
+has begun, cancellation returns `409`. Continue polling the original task.
+
+## Reference files
+
+For an edit, use the same ordered `input.media` items for quoting and creation.
+Replace this example URL with a file you have permission to use.
+
+```json
+{
+  "model": "qwen-image-3.0",
+  "operation": "image.edit",
+  "input": {
+    "prompt": "Change the background to light blue",
+    "media": [{"role": "reference_image", "url": "https://example.com/photo.png"}]
+  },
+  "parameters": {"size": "1024x1024", "n": 1}
+}
+```
+
+Choose exactly one source per item. For video, the model schema may also allow
+`first_frame`, `last_frame`, `reference_video` or `reference_audio`.
+
+- **HTTPS URL** — Use a publicly readable file on port 443 with no redirects
+  or embedded credentials. Signed query strings work. Omit `content_type` and
+  keep the URL and file unchanged until processing finishes.
+- **Base64** — Replace the URL item with
+  `{"role":"reference_image","base64":"data:image/png;base64,..."}`
+  using the file's actual data. For raw Base64, include `"content_type":"image/png"`.
+  AgentKey handles temporary retrieval for models that need a URL.
+
+The full JSON body, including Base64 and any MCP wrapper, is limited to
+**32 MiB**. Use HTTPS URLs for large files. The combined size of the original
+files must be at most **256 MiB** per request. The following limits apply to
+each file, including files fetched from URLs.
+
+| Model family | Image or frame | Video | Audio |
+| --- | ---: | ---: | ---: |
+| Qwen Image | 10 MiB | — | — |
+| Wan | 20 MiB | 100 MiB | 15 MiB |
+| HappyWan | 30 MiB | 200 MiB | 15 MiB |
+
+Check the model's `input_schema` for the roles and combinations allowed by
+the selected operation. Keep signed URLs and file contents out of tool searches.
+
+## Errors
+
+REST returns `application/problem+json`. Inspect `code`, `detail` and any
+`field`, and keep `request_id` for support. In MCP, check `isError` and
+the returned problem or category refusal.
+
+| HTTP | Action |
+| --- | --- |
+| `400`, `413`, `422` | Check the JSON, request size, model schema and reference formats. |
+| `401`, `402`, `403` | Check the key, available credits and [account switch](/capabilities/media#manage-access), respectively. |
+| `404` | Check the ID, account and feature availability. |
+| `409` | Inspect the code for a changed request, invalid quote, budget limit or task state conflict. |
+| `429`, `503` | Wait before querying again. For an uncertain submission, keep the original request and key. |

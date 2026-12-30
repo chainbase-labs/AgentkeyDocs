@@ -69,10 +69,11 @@ providers behind the scenes, so one route failing does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Describe the action and input type in `find_tools`. Pass specific IDs,
+links and keywords in `execute_tool` after checking the tool schema.
 
 ```text
-find_tools(q="latest Instagram posts from @nike with engagement")
+find_tools(q="recent Instagram posts and engagement by username")
 find_tools(prefix="social/instagram")      # browse everything for Instagram
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -99,8 +100,7 @@ per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Meta developer app or a business account?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Can it read private accounts or direct messages?">
     No. Only public posts, Reels, stories, profiles and relationships are

@@ -81,11 +81,13 @@ platform, and its data is read through the same three calls:
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+For a [free note lookup](/capabilities/social#read-one-public-post-for-free),
+use the full note URL or `xiaohongshu` and its ID. Expand short share
+links first. A separate link resolution tool may cost credits.
 
 ```text
-find_tools(q="most liked Xiaohongshu notes about sunscreen this month")
-find_tools(q="小红书上关于防晒霜的热门笔记")
+find_tools(q="Xiaohongshu note search by keyword sorted by likes")
+find_tools(q="小红书笔记详情 完整链接")
 find_tools(prefix="social/xiaohongshu")    # browse everything for Xiaohongshu
 find_tools(prefix="social/pugongying")     # the creator marketplace
 describe_tool("<returned Provider/Operation>")
@@ -109,16 +111,27 @@ parameters and per-call costs differ between providers.
   [`social.xiaohongshu.post.trending`](/api-reference/scenario/methods/social-xiaohongshu-post-trending).
 </Note>
 
+## Search filters in REST
+
+[`social.xiaohongshu.post.search`](/api-reference/scenario/methods/social-xiaohongshu-post-search)
+costs **2 credits** per successful call. For an unfiltered keyword search,
+AgentKey can use RedFox or AnyAPI. Sorting by `latest` or `popular` can
+use AnyAPI or JustOneAPI. Filters such as `content_type: "video"` or
+`time_range: "week"` use JustOneAPI V2.
+
+For a strict date range, check each note's `published_at`. JustOneAPI V2
+can include notes outside the requested window. Keep the same filters
+when using `next_cursor` to request another page.
+
 ## FAQ
 
 <AccordionGroup>
   <Accordion title="Do I need a Xiaohongshu account or Pugongying login?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="How fresh are the rankings?">
-    Search, note detail and comments go to the platform at request time. The
-    daily rankings describe the previous day and are refreshed once a day.
+    Daily rankings cover the previous day. A free note lookup can return
+    a cached copy. Check `fetched_at` before comparing engagement counts.
   </Accordion>
   <Accordion title="Can it read private notes or direct messages?">
     No. Only public notes, comments, profiles, topics and products are

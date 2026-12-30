@@ -57,11 +57,13 @@ task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+For one public post, try a [free lookup](/capabilities/social#read-one-public-post-for-free)
+with the post URL or `x` and its ID. For search or account history, describe
+the action first, then pass the keyword or handle to `execute_tool`.
 
 ```text
-find_tools(q="what people are saying about AgentKey on X today")
-find_tools(q="推特上 @NASA 最近发了什么")
+find_tools(q="search recent X posts by keyword")
+find_tools(q="推特用户的最新帖子 用户名")
 find_tools(prefix="social/twitter")        # browse everything for X
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -88,15 +90,14 @@ per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need an X developer account or API key?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Can it read protected accounts or direct messages?">
     No. Only public posts, profiles and relationships are available.
   </Accordion>
   <Accordion title="How fresh is the data?">
-    Every call goes to the platform at request time; nothing is served from a
-    stale archive. Trend and search results reflect what X returns at that
-    moment.
+    Search and trends use the provider's current results. A free post
+    lookup can return a cached copy. Check `source` and `fetched_at`
+    before relying on engagement counts.
   </Accordion>
 </AccordionGroup>

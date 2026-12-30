@@ -3,15 +3,20 @@ title: "Routing & Pricing"
 description: "How a method picks its provider, when it fails over, what you pay, and how to override the route."
 ---
 
-A Scenario Method is backed by one or more upstream providers. The server
-chooses which one serves your call, retries once on a different provider when
-the first fails, and bills a fixed price regardless of which provider answered.
-Everything it did is visible in the response.
+For provider-backed methods, AgentKey chooses an eligible provider and can
+try one more if the first attempt fails. The response shows the attempts
+and the final charge.
+
+[`social.post.get_free`](/api-reference/scenario/methods/social-post-get_free)
+costs **0 credits**. It checks the cache first. A live lookup requires both
+remaining user allowance and shared daily budget. If either runs out, you can
+still read cached posts. The method never falls back to a paid call and does
+not accept routing overrides.
 
 ## Fixed price per method
 
-Every method has one price in credits — `price_credits` in the catalog and in
-describe, `x-price-credits` in the OpenAPI document. The rules:
+Look up `price_credits` in the catalog or method description, or
+`x-price-credits` in OpenAPI. For fixed-price methods the following rules apply.
 
 - You are charged **only for a successful call**, and **at most once per
   request**. A failed attempt that triggers a failover is refunded.
@@ -41,11 +46,13 @@ them in turn:
   <Step title="Drop providers that cannot take this input">
     Some providers only accept certain inputs — a numeric ID but not a URL, one
     marketplace but not another, a language they don't publish in. Describe
-    lists these as `accepts_input` and `unsupported_input`.
+    lists these as `accepts_input` and `unsupported_input`. If a binding
+    lists `requires_any_input`, supply a non-default value for at least one
+    of those parameters.
   </Step>
-  <Step title="Drop unhealthy providers">
-    Live health from AgentKey's probes. Describe shows it as `healthy` per
-    binding.
+  <Step title="Check availability">
+    Routing skips draft bindings and providers that are unconfigured or
+    unhealthy. Check `draft`, `configured` and `healthy` in the description.
   </Step>
   <Step title="Skip providers that are only used on request">
     A provider marked `explicit_only: true` in describe costs far more than the
@@ -69,14 +76,17 @@ returns `502` with `"no provider can serve this request right now"`.
 | Outcome of an attempt | Failover? | Billing |
 | --- | --- | --- |
 | Transport error, HTTP 5xx or gateway timeout from the provider | Yes | Attempt refunded |
-| HTTP 429 from the provider | Queued once, then yes | Attempt refunded |
+| HTTP 429 from the provider | Yes, if another eligible provider is available | Attempt refunded |
 | HTTP 200 whose body is the provider's own error (error code inside the JSON) | Yes | Attempt refunded |
 | HTTP 200 whose body is not JSON, or no longer has the expected shape | Yes | Attempt refunded |
-| Request problem — bad parameter, object not found, private object | **No** | Not charged |
-| A valid but empty result | **No** — you get an empty page and the provider that produced it | Charged |
+| Bad parameter or private object | No | No charge |
+| Provider reports `not_found` | Usually no. Check `fallback_on_not_found` on the binding. | Failed attempt refunded |
+| A valid empty page | No | Charged at the method rate |
 
-An empty result is a result, not a failure: switching providers on empty pages
-would turn one query into two billed calls and often return the same nothing.
+For example, [Xiaohongshu search](/api-reference/scenario/methods/social-xiaohongshu-post-search)
+can try AnyAPI if RedFox reports `not_found` for a keyword search. A
+successful empty list ends the search. Filters can change the eligible
+providers. A successful search costs **2 credits** either way.
 
 ## Overriding the route
 

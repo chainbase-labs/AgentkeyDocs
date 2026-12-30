@@ -1,17 +1,16 @@
 ---
 title: "execute_tool"
-description: "Run a catalog tool by its Provider/Operation name."
+description: "Run a catalog tool by name and read its result and actual cost."
 ---
 
-Runs exactly the tool you name, with that tool's own parameters, and returns the
-provider's payload in a small envelope. Always
+Runs exactly the tool you name with that tool's own parameters. Always
 [discover](/api-reference/find-tools) and [describe](/api-reference/describe-tool)
 first — never invent a tool name or parameters.
 
 <ParamField body="name" type="string" required>
-  The canonical `Provider/Operation` name from `find_tools` / `describe_tool`,
-  matched case-insensitively. Also accepts `agentkey_account` for the free
-  balance and health check.
+  Use the name returned by `find_tools` or `describe_tool`. Most tools use
+  `Provider/Operation`. Built-in tools include `agentkey_account` and, where
+  available, `free_social_post_detail`.
 </ParamField>
 
 <ParamField body="params" type="object">
@@ -21,7 +20,28 @@ first — never invent a tool name or parameters.
   string.
 </ParamField>
 
-## Returns
+## Built-in tools
+
+- [`agentkey_account`](/api-reference/account) takes no parameters and returns
+  the balance and health of monitored providers directly. It is free.
+- [`free_social_post_detail`](/capabilities/social#read-one-public-post-for-free)
+  takes a post URL or a supported platform and string ID. Check `hit` before
+  reading `post`. Both hits and misses are free. An optional `paid_tool` suggestion
+  requires a separate call and user approval.
+
+## Media tasks
+
+For [image and video generation](/api-reference/media/overview), `execute_tool`
+returns the media object directly. Use `Media/quote` before spending credits
+and poll `Media/getTask` for the actual charge in `billing.credits_charged`.
+If a submission times out, check the existing task ID first. If the user asks
+to recover the submission, use the identical request and original
+`idempotency_key`. Never automatically switch providers or resubmit.
+
+## Synchronous tool results
+
+For a synchronous `Provider/Operation` call, the result wraps the provider
+payload in `data`.
 
 ```text
 execute_tool("Serper/search", { "q": "AgentKey", "num": 5 })
@@ -30,7 +50,7 @@ execute_tool("Serper/search", { "q": "AgentKey", "num": 5 })
 ```json
 {
   "provider": "Serper",
-  "category": "Search",
+  "category": "search",
   "took_ms": 842,
   "credits_charged": 0.2,
   "data": { "organic": [ { "title": "…", "link": "https://…", "snippet": "…" } ] }
@@ -42,17 +62,23 @@ execute_tool("Serper/search", { "q": "AgentKey", "num": 5 })
 | `provider` | The provider that served the call — always the one you named. |
 | `category` | The tool's category. |
 | `took_ms` | Upstream latency. |
-| `credits_charged` | What this call actually cost. For metered tools it can differ from the quoted `credits_per_call`; read this field rather than assuming the quote. |
-| `data` | The provider's response payload, passed through unchanged. Its shape is the provider's, not a normalized object — for normalized output use a [Scenario Method](/api-reference/scenario/overview). |
+| `credits_charged` | The actual charge. For metered tools it can exceed the minimum shown by `describe_tool`. |
+| `data` | The provider-specific result. For normalized output use a [Scenario Method](/api-reference/scenario/overview). |
 
 ## No automatic failover
 
-`execute_tool` never substitutes another tool: a different provider would return
-a differently shaped payload. If a call fails upstream, retry through a sibling
-surface (`…/app/…` vs `…/web/…`), a sibling version (`v1` / `v2` / `v3` in the
-name), or the same capability from another provider that `find_tools` lists.
-Each retry is a separately billed call; cap it at two or three attempts and tell
-the user which route worked. See [Provider Failover](/concepts/auto-failover).
+`execute_tool` runs only the selected tool. For an upstream outage during a
+read-only social lookup, first look for a compatible alternative from another
+provider in the same `find_tools` results. If the provider explicitly retired
+an endpoint version, try another version from that provider first. Describe
+the alternative, check the cost and rebuild the parameters from the original
+input. Never reuse a pagination token across providers.
+
+Each attempt may incur a charge. AgentKey releases reserved credits for
+failed synchronous calls. A successful empty result can still cost credits.
+Stay within the approved budget and limit the lookup to **2–3 attempts in
+total**, including the first. See [Provider Failover](/concepts/auto-failover)
+for other read-only lookups and when to stop.
 
 ## Pacing
 

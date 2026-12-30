@@ -3,11 +3,20 @@ title: "Capabilities Overview"
 description: "Everything your agent can reach through AgentKey."
 ---
 
-AgentKey's catalog holds thousands of tools from dozens of providers, grouped by
-category. Each tool is named `Provider/Operation` and is reached through the
-same [discover → describe → execute](/concepts/discover-describe-execute) flow.
+import CatalogCoverage from "/snippets/catalog-coverage.mdx";
+
+<CatalogCoverage />
+
+A **service** groups related actions, such as searching YouTube and retrieving
+video details. Each action is a **tool** with a name like `Provider/Operation`.
+Use [discover → describe → execute](/concepts/discover-describe-execute) to
+find and call one. [Scenario Methods](/api-reference/scenario/overview#why-fewer-methods-than-catalog-tools)
+cover a smaller set of common tasks through stable REST routes.
 
 <CardGroup cols={2}>
+  <Card title="Image & video generation" icon="clapperboard" href="/capabilities/media">
+    Create images, edit reference photos or extend video clips with Qwen Image, Wan and HappyWan.
+  </Card>
   <Card title="Search" icon="search" href="/capabilities/search">
     Web, news, image, video, place and scholar search across six engines.
   </Card>
@@ -15,7 +24,7 @@ same [discover → describe → execute](/concepts/discover-describe-execute) fl
     Turn any URL into clean text; unlock challenge-gated pages.
   </Card>
   <Card title="Social" icon="share-2" href="/capabilities/social">
-    Posts, users, comments and trends on dozens of global and Chinese platforms.
+    Search posts, users and trends. Read one public post for free on supported platforms.
   </Card>
   <Card title="Crypto" icon="bitcoin" href="/capabilities/crypto">
     Market data, on-chain, DEX, wallets, NFTs, prediction markets, crypto news.
@@ -54,6 +63,7 @@ same [discover → describe → execute](/concepts/discover-describe-execute) fl
 
 | Category | Discover with |
 | --- | --- |
+| Image & video generation | `find_tools(prefix="media")` |
 | Search | `find_tools(prefix="search")` |
 | Scrape | `find_tools(prefix="scrape")` |
 | Social | `find_tools(prefix="social")`, or one platform: `find_tools(prefix="social/twitter")` |
@@ -68,9 +78,10 @@ same [discover → describe → execute](/concepts/discover-describe-execute) fl
 | Developer | `find_tools(prefix="developer")`, or `find_tools(prefix="developer/github")` |
 | Account | `execute_tool("agentkey_account")` — free |
 
-Browsing by prefix is for orientation. When you know what you want, pass the
-intent straight to `find_tools(q="...")` and it ranks matches across every
-category; combine `q` and `prefix` to search inside one subtree.
+Combine `q` and `prefix` to search inside one category. For
+[social lookups](/capabilities/social#browse-the-catalog), describe the
+platform, action and input type. Save specific links, IDs and keywords for
+`execute_tool`. For generation, browse `prefix="media"` without a prompt.
 
 <Tip>
   The catalog grows as providers are added. Discover with `find_tools` at run
@@ -79,7 +90,7 @@ category; combine `q` and `prefix` to search inside one subtree.
 
 <Note>
   **Building with code?** Developers and enterprise integrations can call the
-  same categories through [Scenario Methods](/api-reference/scenario/overview):
-  fixed REST contracts with a stable schema, a fixed price and automatic
-  provider failover. See [Two Ways to Call](/concepts/two-ways-to-call).
+  [Media API](/api-reference/media/overview) for asynchronous generation
+  and [Scenario Methods](/api-reference/scenario/overview) for data requests
+  with published rates and automatic provider failover.
 </Note>

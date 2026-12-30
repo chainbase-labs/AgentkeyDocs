@@ -3,34 +3,34 @@ title: "Errors"
 description: "HTTP statuses, error types, and what to do about each."
 ---
 
-Errors come back as the [error envelope](/api-reference/scenario/responses#error-envelope):
-`error` (message), `code` (HTTP status), `error_type` (stable kind), plus `op`,
-`request_id` and `attempts` when the request got that far. Match on
-`error_type`, not on the message text.
+Check the HTTP status first. The [error envelope](/api-reference/scenario/responses#error-envelope)
+usually contains `error`, `code` and `error_type`. Use `error_type` when
+present. An authentication failure can return only `error` and `code`.
 
 ## Status codes
 
 | HTTP | `error_type` | When | What to do |
 | --- | --- | --- | --- |
 | `400` | `validation` | Unknown field, wrong type or enum value, `cursor` reused with different parameters, a provider repeated in `routing.order` / `routing.only`, an unsupported `routing.strategy`, or "no provider accepts this combination of inputs". | Fix the request. Not charged. |
-| `401` | `unauthorized` | Missing or invalid `Authorization: Bearer ak_...`. | Check the key, or create a new one, on the console's [API Keys](https://console.agentkey.app/api-keys) page. |
-| `402` | `insufficient_credits` | Your allowance and extra credits are used up. The body also carries `action` (`upgrade` or `topup_or_upgrade`) and the console URL. | Top up or upgrade. No upstream call was made. |
-| `404` | `not_found` | Unknown method name — or the object does not exist upstream (deleted post, bad ID, private account). | Check the name against `GET /v2/ops`; for objects, the input was valid but there is nothing there. Not charged, no failover. |
+| `401` | May be absent | Missing, invalid or revoked bearer key. | Check the [Authorization header and key](/authentication#troubleshoot-a-401). |
+| `402` | `insufficient_credits` | Your monthly and extra credits cannot cover the request. | [Top up](https://console.agentkey.app/credits) on any plan, upgrade or wait for your next allowance. No upstream call was made. |
+| `404` | `not_found` | Unknown or unavailable method, or an upstream object could not be found. | Check `GET /v2/ops/{method}` first. If the method exists, check the ID, URL and public visibility. |
 | `413` | `validation` | Request body larger than 1 MB. | Shrink the body. |
-| `429` | `rate_limit` | The provider rate-limited the call and no fallback could serve it. | Retry with backoff. Refunded. |
-| `502` | `upstream_unavailable` · `provider_error` | Every eligible provider failed: outage, broken response, or no provider can serve right now. `attempts` shows each failure. | Retry with backoff; consider `routing.only` on a provider that was not the one failing. Refunded. |
-| `504` | `timeout` | The method's time budget ran out across the attempts. | Retry; lower `limit`. Refunded. |
+| `429` | `rate_limit` or absent | AgentKey or an upstream provider throttled the request. | Respect `Retry-After` when present and wait before retrying. |
+| `502` | `upstream_unavailable` · `upstream_error` · `provider_error` · `upstream_unauthorized` | Provider outage, invalid response, upstream credentials rejected or no eligible provider. | Check `attempts` and provider availability before retrying. |
+| `504` | `timeout` | The method's time budget ran out. | Retry with backoff. Reduce `limit` if the method accepts it. |
 
-Other kinds you may see inside `attempts[].error_type` but rarely as the final
-status: `upstream_unauthorized` (a provider rejected AgentKey's own credential —
-we are alerted and the call fails over) and `provider_error` (the provider
-returned an error inside a `200`).
+For [free post lookups](/capabilities/social#read-one-public-post-for-free),
+`404` on the public method description means the method is unavailable.
+HTTP 200 with `data.hit: false` means the lookup ran but could not return
+a free result. Read `data.message`. A paid lookup requires a separate
+request and approval.
 
 ## A disabled category
 
-A category you switched off in the console (Marketplace) is refused before any
-upstream call. For compatibility with the MCP surface this refusal is an **HTTP
-200** with a distinctive body, not an error envelope:
+If you switch off a category in [Marketplace](https://console.agentkey.app/store),
+AgentKey stops the request before it reaches a provider. The response is
+**HTTP 200** with `disabled: true`.
 
 ```json
 {
@@ -41,17 +41,15 @@ upstream call. For compatibility with the MCP surface this refusal is an **HTTP
 }
 ```
 
-Check for `disabled: true` before reading `data`. Do not retry and do not route
-the request through another method; re-enable the category in the console if
-you need it.
+Check for `disabled: true` before reading `data`. Stop until the account
+owner re-enables the category.
 
 ## Retrying
 
-- Retry `429`, `502` and `504` with exponential backoff; the failed attempts
-  were refunded, so a retry costs you nothing extra until it succeeds.
-- Do not retry `400`, `401`, `402` or `404` unchanged — the result will be the
-  same.
-- When one provider keeps failing, name a different one with `routing.only` (see
-  [Routing & Pricing](/api-reference/scenario/routing-and-pricing)) rather than
-  retrying blindly; `GET /v2/ops/{method}` shows each provider's live health.
-- Include `request_id` when you contact support about a call.
+- For `429`, `502` or `504`, respect `Retry-After` when present and use
+  exponential backoff. A successful retry can incur a charge.
+- For `400`, `401`, `402`, `404` or `413`, check the cause before resubmitting.
+- For routed methods, check `GET /v2/ops/{method}` for provider health
+  before setting [`routing.only`](/api-reference/scenario/routing-and-pricing).
+  A pagination cursor stays bound to the original provider.
+- When you [contact support](/support), include `request_id` if available.

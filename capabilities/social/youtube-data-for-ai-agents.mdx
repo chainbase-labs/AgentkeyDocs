@@ -61,10 +61,12 @@ does not stop the task.
 
 ## How to use it
 
-Pass the request in plain language and let the router pick the tool:
+Use a full YouTube URL or `youtube` and the video ID for a
+[free video detail lookup](/capabilities/social#read-one-public-post-for-free).
+Transcripts require a separate tool.
 
 ```text
-find_tools(q="transcript of this YouTube video with key points")
+find_tools(q="YouTube video transcript by video ID")
 find_tools(prefix="social/youtube")        # browse everything for YouTube
 describe_tool("<returned Provider/Operation>")
 execute_tool("<Provider/Operation>", { ...params })
@@ -91,8 +93,7 @@ per-call costs differ between providers.
 
 <AccordionGroup>
   <Accordion title="Do I need a Google API key or a YouTube quota?">
-    No. AgentKey holds the upstream access; your agent only needs your AgentKey
-    subscription.
+    No. Connect your agent to your AgentKey account. You can start on Free.
   </Accordion>
   <Accordion title="Does every video have a transcript?">
     Caption tracks are returned when YouTube has them, whether uploaded by the
@@ -101,7 +102,7 @@ per-call costs differ between providers.
     to transcribe.
   </Accordion>
   <Accordion title="Can it read private or unlisted videos?">
-    No. Only public videos, comments and channels are available; results
-    reflect what YouTube returns at request time.
+    Only public videos, comments and channels are available. For free video
+    lookups, check `fetched_at` before using cached view counts.
   </Accordion>
 </AccordionGroup>
