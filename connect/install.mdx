@@ -169,8 +169,29 @@ without registering a second server through the CLI.
 </Tabs>
 
 For Cursor or ChatGPT Desktop, look for AgentKey in the in-app marketplace.
+The [console get-started flow](https://console.agentkey.app/get-started) has
+the click path with a short video.
 In ChatGPT Desktop, choose **On your computer** when starting a chat that
 needs a locally installed plugin.
+
+## Prompt install (chat agents)
+
+For chat-based agents that can install skills, paste this prompt and let the
+agent install the skill from
+[ClawHub](https://clawhub.ai/chainbase/skills/agentkey) and finish setup:
+
+```text
+Install the skill @chainbase/agentkey from ClawHub: https://clawhub.ai/chainbase/skills/agentkey
+Scope the work to this skill only. After install, read the skill's metadata and
+help me finish setup based only on what you can verify from that page — don't
+invent missing requirements. Ask before making any broader environment changes.
+```
+
+<Note>
+  The prompt deliberately scopes the agent to the AgentKey skill only and tells it
+  to rely on the skill's own metadata rather than guessing — so it won't make
+  broader changes to your environment without asking.
+</Note>
 
 ## Claude Desktop / Cowork (desktop config)
 
@@ -202,6 +223,13 @@ Set up the MCP server and import the skill file into Claude Desktop.
     The skill then works in both the Chat tab and Cowork.
   </Step>
 </Steps>
+
+<Note>
+  If the AgentKey tools don't show up in a session, check whether that session
+  is running on your computer rather than in the cloud. The MCP server and the
+  skill are both installed locally, so a cloud session may not be able to reach
+  them.
+</Note>
 
 ## Any other MCP client
 
